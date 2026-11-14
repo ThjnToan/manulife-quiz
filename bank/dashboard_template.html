@@ -121,8 +121,8 @@ async function load() {
   }
   $('#kpis').innerHTML = [
     ['Lượt làm', s.attempts], ['Học viên', s.learners],
-    ['Điểm trung bình', s.attempts ? s.avg + '%' : '–'],
-    ['Tỉ lệ đạt', s.attempts ? s.passRate + '%' : '–']
+    ['Điểm trung bình', s.examCount ? s.avg + '%' : '-'],
+    ['Tỉ lệ đạt', s.examCount ? s.passRate + '%' : '-']
   ].map(([k, v]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
   $('#topics').innerHTML = s.byTopic.length ? s.byTopic.map(t => {
     const cls = t.pct >= 80 ? '' : (t.pct >= 50 ? 'mid' : 'low');

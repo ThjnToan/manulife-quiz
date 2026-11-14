@@ -204,7 +204,7 @@ h2.sec{font-size:19px;margin:26px 0 12px;letter-spacing:-.01em}
 .npanel summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);list-style:none}
 .npanel summary::-webkit-details-marker{display:none}
 .npanel summary:before{content:"+";display:inline-block;width:16px;font-weight:700}
-.npanel[open] summary:before{content:"–"}
+.npanel[open] summary:before{content:"-"}
 
 /* ---------- result ---------- */
 .scorecard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px;display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}
@@ -503,7 +503,7 @@ function viewHome() {
       <div class="stat"><b>${BANK.exams.length}</b><span>đề thi thử</span></div>
       <div class="stat"><b>${list.filter(a => a.mode === 'exam').length}</b><span>lần thi</span></div>
       <div class="stat"><b>${done}</b><span>câu đã làm</span></div>
-      <div class="stat"><b>${list.length ? Math.max(...list.filter(a => a.mode === 'exam').map(a => a.pct), 0) + '%' : '–'}</b><span>điểm cao nhất</span></div>
+      <div class="stat"><b>${list.length ? Math.max(...list.filter(a => a.mode === 'exam').map(a => a.pct), 0) + '%' : '-'}</b><span>điểm cao nhất</span></div>
     </div>
     <h2 class="sec">Thi thử</h2>
     <p class="hint">Đề trộn ngẫu nhiên trong từng chủ đề, chấm theo thang 100, đạt từ ${BANK.exams[0] ? BANK.exams[0].pass : 80}%.</p>
@@ -849,7 +849,7 @@ function viewProgress() {
     const m = pct(ok, tot);
     const cls = tot === 0 ? '' : (m >= 80 ? '' : (m >= 50 ? 'mid' : 'low'));
     return `<div class="kv"><span>${esc(t.name)}<br><span style="color:var(--muted);font-size:12px">${tot ? tot + ' lượt' : 'chưa làm'}</span></span>
-      <span style="display:flex;align-items:center;gap:8px"><span class="bar ${cls}" style="width:90px"><i style="width:${tot ? Math.max(3, m) : 0}%"></i></span><b style="min-width:38px;text-align:right">${tot ? m + '%' : '–'}</b></span></div>`;
+      <span style="display:flex;align-items:center;gap:8px"><span class="bar ${cls}" style="width:90px"><i style="width:${tot ? Math.max(3, m) : 0}%"></i></span><b style="min-width:38px;text-align:right">${tot ? m + '%' : '-'}</b></span></div>`;
   }).join('');
   app.innerHTML = `
     <h1 style="font-size:24px;margin:4px 0 6px">Tiến độ của bạn</h1>
@@ -858,7 +858,7 @@ function viewProgress() {
       <div class="stat"><b>${totalDone}</b><span>câu đã làm</span></div>
       <div class="stat"><b>${pct(totalOk, totalDone)}%</b><span>tỉ lệ đúng</span></div>
       <div class="stat"><b>${exams.length}</b><span>lần thi thử</span></div>
-      <div class="stat"><b>${exams.length ? avg + '%' : '–'}</b><span>điểm trung bình</span></div>
+      <div class="stat"><b>${exams.length ? avg + '%' : '-'}</b><span>điểm trung bình</span></div>
     </div>
     <div class="grid2">
       <div class="panel"><h3>Theo chủ đề</h3>${topicRows}</div>
