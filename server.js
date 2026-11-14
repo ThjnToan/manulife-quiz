@@ -752,8 +752,19 @@ const server = http.createServer((req, res) => {
 server.on('clientError', (err, socket) => {
   try { socket.end('HTTP/1.1 400 Bad Request' + String.fromCharCode(13, 10, 13, 10)); } catch (_) {}
 });
-process.on('uncaughtException', e => { console.error('uncaught:', e && e.stack || e); });
-process.on('unhandledRejection', e => { console.error('unhandled rejection:', e && e.stack || e); });
+const recentErrors = [];
+function fatalGuard(kind, e) {
+  console.error(kind, e && e.stack || e);
+  const t = Date.now();
+  recentErrors.push(t);
+  while (recentErrors.length && t - recentErrors[0] > 10000) recentErrors.shift();
+  if (recentErrors.length >= 3) {
+    console.error('crash loop guard: exiting so the supervisor can restart cleanly');
+    process.exit(1);
+  }
+}
+process.on('uncaughtException', e => fatalGuard('uncaught:', e));
+process.on('unhandledRejection', e => fatalGuard('unhandled rejection:', e));
 process.on('exit', () => { try { if (attemptStream) attemptStream.end(); } catch (_) {} });
 
 // SSE lives longer than Node's default request timeout: disable it.
