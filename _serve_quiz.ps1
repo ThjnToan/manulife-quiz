@@ -9,12 +9,21 @@ $tmp  = 'C:\Users\Laptop K1\AppData\Local\Temp'
 $node = (Get-Command node -ErrorAction Stop).Source
 
 $up = Get-NetTCPConnection -LocalPort 8002 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+$sup = Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
+  Where-Object { $_.CommandLine -like '*supervise.js*' } | Select-Object -First 1
+New-Item -ItemType Directory -Force -Path "$proj\logs" | Out-Null
 if ($up) {
-  Write-Output "SERVER_ALREADY pid=$($up.OwningProcess)"
+  if ($sup) {
+    Write-Output "SERVER_ALREADY pid=$($up.OwningProcess) supervisor=$($sup.ProcessId)"
+  } else {
+    Write-Output "SERVER_ALREADY pid=$($up.OwningProcess) (not supervised; restart to enable auto-recovery)"
+  }
+} elseif ($sup) {
+  Write-Output "SUPERVISOR_ALREADY pid=$($sup.ProcessId) waiting for :8002"
 } else {
-  $srv = Start-Process -FilePath $node -ArgumentList 'server.js' -WorkingDirectory $proj -WindowStyle Hidden `
-    -RedirectStandardOutput "$tmp\quiz8002_srv.out" -RedirectStandardError "$tmp\quiz8002_srv.err" -PassThru
-  Write-Output "SERVER_STARTED pid=$($srv.Id)"
+  $srv = Start-Process -FilePath $node -ArgumentList 'supervise.js' -WorkingDirectory $proj -WindowStyle Hidden `
+    -RedirectStandardOutput "$tmp\quiz8002_sup.out" -RedirectStandardError "$tmp\quiz8002_sup.err" -PassThru
+  Write-Output "SUPERVISOR_STARTED pid=$($srv.Id) log=$proj\logs\server.log"
 }
 
 $have = Get-CimInstance Win32_Process -Filter "Name='cloudflared.exe'" | Where-Object { $_.CommandLine -like '*8002*' }

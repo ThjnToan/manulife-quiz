@@ -34,11 +34,13 @@ const INDEX = path.join(__dirname, 'index.html');
 const LEARN = path.join(__dirname, 'learn.html');
 const DASH = path.join(__dirname, 'dashboard.html');
 const BANK_FILE = process.env.QUIZ_BANK || path.join(__dirname, 'bank.json');
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.QUIZ_DATA || path.join(__dirname, 'data');
 const ATTEMPT_FILE = path.join(DATA_DIR, 'attempts.jsonl');
 const MAX_PLAYERS = 100;
+const MAX_ATTEMPTS = 5000;                // in-memory cap; the log keeps everything
 const GAME_TTL_MS = 4 * 60 * 60 * 1000;   // idle games are swept after 4h
 const MIN_DUR = 10, MAX_DUR = 90;
+const STARTED_AT = Date.now();
 
 const games = new Map();          // pin -> game
 const conns = new Map();          // pin -> Set<{res}>
@@ -355,11 +357,25 @@ function send(res, st, obj) {
   res.end(body);
 }
 
+const staticCache = new Map();     // file -> {mtime, type, buf}
+function sendBuffer(res, buf, type) {
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Content-Length': buf.length,
+    'Cache-Control': 'no-store'
+  });
+  res.end(buf);
+}
 function serveStatic(res, file, type) {
-  fs.readFile(file, (err, buf) => {
+  fs.stat(file, (err, st) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('missing'); return; }
-    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
-    res.end(buf);
+    const hit = staticCache.get(file);
+    if (hit && hit.mtime === st.mtimeMs && hit.type === type) { sendBuffer(res, hit.buf, type); return; }
+    fs.readFile(file, (err2, buf) => {
+      if (err2) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('missing'); return; }
+      staticCache.set(file, { mtime: st.mtimeMs, type, buf });
+      sendBuffer(res, buf, type);
+    });
   });
 }
 
@@ -397,19 +413,46 @@ function loadBank() {
   }
 }
 
-function readAttempts(limit) {
-  try {
-    const raw = fs.readFileSync(ATTEMPT_FILE, 'utf8');
-    const out = [];
-    for (const line of raw.split('\n')) {
-      if (!line.trim()) continue;
-      try { out.push(JSON.parse(line)); } catch (e) {}
-    }
-    out.sort((a, b) => b.at - a.at);
-    return out.slice(0, Math.max(1, Math.min(5000, limit || 500)));
-  } catch (e) {
-    return [];
+/* Attempts live in memory (newest first, capped) and are appended through one
+ * write stream. A dashboard poll never reads the log, and a burst of 30
+ * submissions never blocks the event loop on fs.appendFileSync. */
+let attemptRows = [];
+let attemptStream = null;
+function loadAttemptStore() {
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (e) {}
+  let raw = '';
+  try { raw = fs.readFileSync(ATTEMPT_FILE, 'utf8'); } catch (e) { raw = ''; }
+  const rows = [];
+  const lines = raw.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim()) continue;
+    try {
+      const r = JSON.parse(line);
+      if (r && typeof r.at === 'number' && typeof r.pct === 'number' && typeof r.name === 'string') rows.push(r);
+    } catch (e) {}
   }
+  rows.sort((a, b) => b.at - a.at);
+  attemptRows = rows.slice(0, MAX_ATTEMPTS);
+}
+function recordAttempt(rec) {
+  attemptRows.unshift(rec);
+  if (attemptRows.length > MAX_ATTEMPTS) attemptRows.length = MAX_ATTEMPTS;
+  try {
+    if (!attemptStream) {
+      attemptStream = fs.createWriteStream(ATTEMPT_FILE, { flags: 'a', encoding: 'utf8' });
+      attemptStream.on('error', e => {
+        console.error('attempt log error:', e.message);
+        attemptStream = null;
+      });
+    }
+    attemptStream.write(JSON.stringify(rec) + '\n');
+  } catch (e) {
+    console.error('attempt write failed:', e.message);
+  }
+}
+function readAttempts(limit) {
+  return attemptRows.slice(0, Math.max(1, Math.min(MAX_ATTEMPTS, limit || 500)));
 }
 
 function gradeAttempt(body) {
@@ -453,12 +496,7 @@ function gradeAttempt(body) {
     pass: mode === 'exam' ? pct >= (exam.pass || 80) : false,
     topics, answers: rows.map(r => ({ id: r.id, c: r.c, ok: r.ok }))
   };
-  try {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.appendFileSync(ATTEMPT_FILE, JSON.stringify(rec) + '\n', 'utf8');
-  } catch (e) {
-    return { st: 500, err: 'store' };
-  }
+  recordAttempt(rec);
   return { st: 200, rec };
 }
 
@@ -518,17 +556,13 @@ function csvCell(v) {
 }
 
 /* ----------------------------------------------------------------- routes */
-const server = http.createServer((req, res) => {
+function handle(req, res) {
   const u = new URL(req.url, 'http://x');
   const q = u.searchParams;
 
   if (req.method === 'GET') {
     if (u.pathname === '/' || u.pathname === '/index.html') {
-      fs.readFile(INDEX, (err, buf) => {
-        if (err) { res.writeHead(500); res.end('index missing'); return; }
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-        res.end(buf);
-      });
+      serveStatic(res, INDEX, 'text/html; charset=utf-8');
       return;
     }
     if (u.pathname === '/learn' || u.pathname === '/learn.html') {
@@ -573,7 +607,7 @@ const server = http.createServer((req, res) => {
       return;
     }
     if (u.pathname === '/favicon.ico') { res.writeHead(204); res.end(); return; }
-    if (u.pathname === '/api/health') { send(res, 200, { ok: true, games: games.size, time: now() }); return; }
+    if (u.pathname === '/api/health') { send(res, 200, { ok: true, games: games.size, players: [...games.values()].reduce((n, g) => n + g.players.size, 0), attempts: attemptRows.length, uptime: Math.round((now() - STARTED_AT) / 1000), rss: Math.round(process.memoryUsage().rss / 1048576), time: now() }); return; }
     if (u.pathname === '/api/qr') {
       const data = q.get('data') || '';
       if (!/^https?:\/\//.test(data) || data.length > 400) { send(res, 400, { ok: false, err: 'data' }); return; }
@@ -702,14 +736,33 @@ const server = http.createServer((req, res) => {
   }
 
   send(res, 405, { ok: false, err: 'method' });
+}
+
+/* A malformed request must never take the class down. */
+const server = http.createServer((req, res) => {
+  try { handle(req, res); }
+  catch (e) {
+    console.error('request failed:', e && e.stack || e);
+    try {
+      if (!res.headersSent) send(res, 500, { ok: false, err: 'server' });
+      else res.end();
+    } catch (_) {}
+  }
 });
+server.on('clientError', (err, socket) => {
+  try { socket.end('HTTP/1.1 400 Bad Request' + String.fromCharCode(13, 10, 13, 10)); } catch (_) {}
+});
+process.on('uncaughtException', e => { console.error('uncaught:', e && e.stack || e); });
+process.on('unhandledRejection', e => { console.error('unhandled rejection:', e && e.stack || e); });
+process.on('exit', () => { try { if (attemptStream) attemptStream.end(); } catch (_) {} });
 
 // SSE lives longer than Node's default request timeout: disable it.
 server.requestTimeout = 0;
 server.headersTimeout = 0;
 server.timeout = 0;
+loadAttemptStore();
 server.listen(PORT, '0.0.0.0', () => {
-  console.log('manulife-quiz on :' + PORT);
+  console.log('manulife-quiz on :' + PORT + '  players max ' + MAX_PLAYERS + '  attempts ' + attemptRows.length);
 });
 
 // Idle game sweep.

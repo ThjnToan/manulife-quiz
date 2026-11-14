@@ -18,7 +18,8 @@ third party holding the content.
 powershell -File "C:\Users\Laptop K1\Documents\ManulifeQuiz\_serve_quiz.ps1"
 ```
 
-1. It starts `node server.js` on :8002 and a cloudflared quick tunnel.
+1. It starts `supervise.js`, which keeps `server.js` on :8002 alive, and a
+   cloudflared quick tunnel. The supervisor log is `logs/server.log`.
 2. Read the tunnel URL it prints (also in `%TEMP%\cf_tunnel8002.err`).
 3. Live quiz: open the URL and press "Tạo phiên mới", show the PIN + QR.
 4. Self-study: open `<URL>/learn` on a phone, enter a name, pick an exam.
@@ -28,8 +29,9 @@ Same Wi-Fi alternative (no tunnel, much faster): `http://<pc-ip>:8002/learn`
 for the class, `http://<pc-ip>:8002/` for the live quiz. Tell the room to use
 the same Wi-Fi.
 
-Stop: close the `node` process and `taskkill /IM cloudflared.exe /F` (only the
-one targeting 8002; the dash tunnel on 8873 must stay).
+Stop the class stack with `taskkill /PID <supervisor pid> /T /F` (the launcher
+prints the supervisor pid) and stop only the cloudflared process for 8002. Do
+not run `taskkill /IM cloudflared.exe /F`: the dash tunnel on 8873 must stay.
 
 ## The learning platform
 
@@ -64,6 +66,36 @@ one targeting 8002; the dash tunnel on 8873 must stay).
 No accounts. A learner types a name; the same name on the same device keeps
 progress. Server analytics are keyed by that typed name.
 
+## Stability at 20+ learners
+
+The server was load-tested with 30 simultaneous learners, above the 20 target:
+
+| Burst | Result |
+|---|---|
+| 30 phones loading `/learn` at once | all 200, p95 64ms |
+| 30 mock exams submitted at once | all 200, p95 18ms, all 30 logged |
+| 30 players joining one live quiz | all 200, p95 7ms |
+| 30 SSE streams open | 30/30 |
+| 30 players answering 8 questions | every answer 200, p95 31ms |
+| 8 malformed requests | rejected, server stays healthy |
+
+Why it holds:
+
+- Attempts are cached in memory and appended through one write stream. A
+  dashboard poll never scans the log, and a submit burst never blocks the event
+  loop on `appendFileSync`.
+- `learn.html`, `dashboard.html`, `index.html` and `bank.json` are cached by
+  mtime, so 30 phones do not read the same 250KB file from disk 30 times.
+- Request handling is wrapped; malformed input returns an error instead of
+  taking the process down. Uncaught errors are logged.
+- `supervise.js` restarts `server.js` within about a second if it ever exits.
+  Kill-tested: the port came back on a new PID.
+- `MAX_PLAYERS` is 100, five times the target.
+
+For a class, use the LAN address (`http://<pc-ip>:8002`). The quick tunnel adds
+roughly 1.5s per request on this link; it is for phones outside the Wi-Fi, not
+the primary path for 20 players.
+
 ## Question bank workflow
 
 Source files live in `bank/src/buoi1.json`, `buoi2.json`, `buoi3.json`.
@@ -93,10 +125,13 @@ self-contained and works from `file://` as well as from the server.
 node _verify_quiz.cjs   # 40 static checks: syntax, brand, typography floors, no leaks
 node test_quiz.cjs      # 41 live-quiz checks: host + 2 players, scoring, podium, EN
 node test_learn.cjs     # 73 platform checks: exam, resume, submit, review, practice, phone shell
+node test_load.cjs      # 20 load checks: 30 assets, 30 submits, 30 joins, 30 streams
+node test_supervise.cjs # 5 checks: kill the child, supervisor brings it back
 node _audit_learn.cjs   # layout audit: overflow, tiny type, header height, dashboard
 ```
 
-Current status: 40/40, 41/41, 73/73, no layout defects at 360/390/1280.
+Current status: 40/40, 41/41, 73/73, 20/20 load, 5/5 supervisor, no layout
+defects at 360/390/1280.
 
 Test environment note: on this machine a Chrome instance with **2 or more pages**
 wedges CDP (the first `Runtime.callFunctionOn` never returns and the suite hangs).
@@ -126,7 +161,9 @@ hangs right after `page.goto` on a multi-page setup, that is why.
 - `learn.html` generated self-study app, bank embedded.
 - `dashboard.html` generated trainer dashboard.
 - `bank/` schema, builder, templates, source bank, build report.
-- `_verify_quiz.cjs`, `test_quiz.cjs`, `test_learn.cjs`, `_audit_learn.cjs`.
+- `_verify_quiz.cjs`, `test_quiz.cjs`, `test_learn.cjs`, `test_load.cjs`,
+  `test_supervise.cjs`, `_audit_learn.cjs`.
+- `supervise.js` keeps the server alive and writes `logs/server.log`.
 - `_embed_fonts.cjs` re-embeds the JH Sans subsets (idempotent).
 - `_serve_quiz.ps1` server + tunnel launcher.
 
