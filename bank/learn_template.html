@@ -214,6 +214,7 @@ h2.sec{font-size:19px;margin:26px 0 12px;letter-spacing:-.01em}
 .scorecard .meta2{font-size:13px;color:var(--muted);line-height:1.6}
 .scorecard .chip{display:inline-block;font-size:12px;font-weight:700;padding:4px 9px;border-radius:4px;margin-top:8px}
 .chip.ok{background:var(--tint);color:#00733C}
+.chip.info{background:var(--soft);color:var(--ink)}
 .chip.no{background:#FDEEEC;color:#A33325}
 @media(max-width:620px){.scorecard{grid-template-columns:1fr;gap:12px}.scorecard .big{font-size:52px}}
 .reviewhead{display:flex;align-items:center;gap:10px;margin:24px 0 10px}
@@ -674,6 +675,7 @@ function viewResult(aid, mode) {
   const a = attempts().find(x => x.id === aid);
   if (!a) { location.hash = '#/'; return; }
   const e = examById(a.examId);
+  const isPractice = a.mode === 'practice';
   const wrong = a.rows.filter(r => !r.ok);
   const list = mode === 'wrong' ? wrong : a.rows;
   const topicRows = Object.keys(a.topics).sort((x, y) => a.topics[x].ok / a.topics[x].total - a.topics[y].ok / a.topics[y].total).map(t => {
@@ -684,11 +686,11 @@ function viewResult(aid, mode) {
     <div class="scorecard">
       <div class="big">${a.pct}<small>%</small></div>
       <div>
-        <h2>${a.pass ? 'Đạt yêu cầu' : 'Chưa đạt'}</h2>
+        <h2>${isPractice ? 'Kết quả luyện tập' : (a.pass ? 'Đạt yêu cầu' : 'Chưa đạt')}</h2>
         <div class="meta2">${esc(e ? e.title : 'Luyện tập')} · ${a.right}/${a.total} câu đúng<br>
         ${fmtDur(a.ms)} · ${fmtDate(a.at)}${a.auto ? ' · tự nộp khi hết giờ' : ''}<br>
         ${a.mode === 'exam' ? 'Mốc đạt ' + (e ? e.pass : 80) + '%' : 'Phiên luyện tập'}</div>
-        <span class="chip ${a.pass ? 'ok' : 'no'}">${a.pass ? 'ĐẠT' : 'CHƯA ĐẠT'}</span>
+        <span class="chip ${isPractice ? 'info' : (a.pass ? 'ok' : 'no')}">${isPractice ? 'LUYỆN TẬP' : (a.pass ? 'ĐẠT' : 'CHƯA ĐẠT')}</span>
         ${a.synced === 'off' ? '<span class="chip no" style="margin-left:6px">chưa đồng bộ máy chủ</span>' : ''}
       </div>
     </div>
