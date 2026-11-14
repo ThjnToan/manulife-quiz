@@ -68,7 +68,18 @@ const get = url => new Promise((res, rej) => http.get(url, r => { let b = ''; r.
     await page.setViewport({ width: 1280, height: 900 });
     await page.goto(BASE + '/dashboard', { waitUntil: 'networkidle0' });
     await sleep(400);
-    const dash = await page.evaluate(() => ({ kpis: document.querySelectorAll('.kpi').length, hasTable: !!document.querySelector('#tbl tbody'), overflow: document.documentElement.scrollWidth - window.innerWidth, err: document.querySelector('#kpis').textContent.slice(0, 80) }));
+    const dash = await page.evaluate(async () => {
+      const img = document.querySelector('#qr');
+      if (img && !img.complete) await new Promise(r => { img.onload = r; img.onerror = r; });
+      return {
+        kpis: document.querySelectorAll('.kpi').length,
+        hasTable: !!document.querySelector('#tbl tbody'),
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        qr: img ? [img.naturalWidth, img.naturalHeight] : null,
+        qrbox: document.querySelector('#qrbox') ? getComputedStyle(document.querySelector('#qrbox')).display : null,
+        err: document.querySelector('#kpis').textContent.slice(0, 80)
+      };
+    });
     console.log('dashboard', JSON.stringify(dash));
     console.log('pageerrors', JSON.stringify(errs));
   } finally {

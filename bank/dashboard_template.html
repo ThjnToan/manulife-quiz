@@ -21,7 +21,12 @@ button,select{font-family:inherit}
 main{max-width:1080px;margin:0 auto;padding:20px 16px 60px}
 h1{font-size:25px;margin:4px 0 4px;letter-spacing:-.01em}
 .sub{color:var(--muted);font-size:13px;margin:0 0 18px}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+.qrbox{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.qrbox img{width:96px;height:96px;display:block;border:1px solid var(--line);border-radius:6px;background:#fff}
+.qrbox b{font-size:13px;display:block;margin-bottom:3px}
+.qrbox p{margin:0 0 4px;font-size:12px;color:var(--muted);line-height:1.45}
+.qrbox code{font-size:11px;color:var(--muted);word-break:break-all}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .kpi b{display:block;font-size:28px;line-height:1.1}
 .kpi span{font-size:12px;color:var(--muted);font-weight:600}
@@ -66,6 +71,12 @@ td.n{font-weight:700}
   <h1>Kết quả lớp MIT</h1>
   <p class="sub">Dữ liệu ghi khi học viên nộp bài trên máy chủ này. Học viên làm ngoại tuyến sẽ không xuất hiện.</p>
   <div class="kpis" id="kpis"></div>
+  <div class="qrbox" id="qrbox">
+    <img id="qr" alt="Mã QR mở phòng luyện thi MIT" width="96" height="96">
+    <div><b>Phòng luyện thi cho học viên</b>
+      <p>Chiếu màn hình này để cả lớp quét mã, mở trang luyện tập trên điện thoại.</p>
+      <code id="qurl"></code></div>
+  </div>
   <div class="toolbar">
     <label for="exam" class="sr" style="position:absolute;left:-9999px">Lọc đề</label>
     <select id="exam"><option value="">Tất cả đề</option></select>
@@ -134,6 +145,15 @@ async function load() {
     <td><span class="tag ${x.pass ? 'ok' : 'no'}">${x.pass ? 'Đạt' : 'Chưa'}</span></td></tr>`).join('') :
     '<tr><td colspan="6" class="empty">Chưa có lượt làm nào.</td></tr>';
   $('#stamp').textContent = 'Cập nhật ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit',minute:'2-digit'});
+}
+if (/^https?:$/.test(location.protocol)) {
+  const learnUrl = location.origin + '/learn';
+  $('#qurl').textContent = learnUrl;
+  const qr = $('#qr');
+  qr.src = '/api/qr?data=' + encodeURIComponent(learnUrl);
+  qr.onerror = () => { $('#qrbox').style.display = 'none'; };
+} else {
+  $('#qrbox').style.display = 'none';
 }
 $('#refresh').onclick = load;
 $('#exam').onchange = load;
