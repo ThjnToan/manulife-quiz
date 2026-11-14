@@ -26,6 +26,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const QRCode = require('qrcode');
 
 const PORT = Number(process.env.QUIZ_PORT || process.env.PORT || 8002);
@@ -357,25 +358,35 @@ function send(res, st, obj) {
   res.end(body);
 }
 
-const staticCache = new Map();     // file -> {mtime, type, buf}
-function sendBuffer(res, buf, type) {
-  res.writeHead(200, {
+const staticCache = new Map();     // file -> {mtime, type, buf, gz}
+function sendBuffer(req, res, entry, type) {
+  const ae = String(req.headers['accept-encoding'] || '');
+  const gz = ae.toLowerCase().includes('gzip');
+  const body = gz && entry.gz ? entry.gz : entry.buf;
+  const headers = {
     'Content-Type': type,
-    'Content-Length': buf.length,
-    'Cache-Control': 'no-store'
-  });
-  res.end(buf);
+    'Content-Length': body.length,
+    'Cache-Control': 'no-store',
+    'Vary': 'Accept-Encoding'
+  };
+  if (gz && entry.gz) headers['Content-Encoding'] = 'gzip';
+  res.writeHead(200, headers);
+  res.end(body);
 }
-function serveStatic(res, file, type) {
+function serveStatic(req, res, file, type) {
   fs.stat(file, (err, st) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('missing'); return; }
-    const hit = staticCache.get(file);
-    if (hit && hit.mtime === st.mtimeMs && hit.type === type) { sendBuffer(res, hit.buf, type); return; }
-    fs.readFile(file, (err2, buf) => {
-      if (err2) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('missing'); return; }
-      staticCache.set(file, { mtime: st.mtimeMs, type, buf });
-      sendBuffer(res, buf, type);
-    });
+    let hit = staticCache.get(file);
+    if (!hit || hit.mtime !== st.mtimeMs || hit.type !== type) {
+      fs.readFile(file, (err2, buf) => {
+        if (err2) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('missing'); return; }
+        hit = { mtime: st.mtimeMs, type, buf, gz: zlib.gzipSync(buf, { level: 9 }) };
+        staticCache.set(file, hit);
+        sendBuffer(req, res, hit, type);
+      });
+      return;
+    }
+    sendBuffer(req, res, hit, type);
   });
 }
 
@@ -562,19 +573,19 @@ function handle(req, res) {
 
   if (req.method === 'GET') {
     if (u.pathname === '/' || u.pathname === '/index.html') {
-      serveStatic(res, INDEX, 'text/html; charset=utf-8');
+      serveStatic(req, res, INDEX, 'text/html; charset=utf-8');
       return;
     }
     if (u.pathname === '/learn' || u.pathname === '/learn.html') {
-      serveStatic(res, LEARN, 'text/html; charset=utf-8');
+      serveStatic(req, res, LEARN, 'text/html; charset=utf-8');
       return;
     }
     if (u.pathname === '/dashboard' || u.pathname === '/dashboard.html') {
-      serveStatic(res, DASH, 'text/html; charset=utf-8');
+      serveStatic(req, res, DASH, 'text/html; charset=utf-8');
       return;
     }
     if (u.pathname === '/bank.json') {
-      serveStatic(res, BANK_FILE, 'application/json; charset=utf-8');
+      serveStatic(req, res, BANK_FILE, 'application/json; charset=utf-8');
       return;
     }
     if (u.pathname === '/api/attempts') {

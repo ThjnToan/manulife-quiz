@@ -92,9 +92,24 @@ Why it holds:
   Kill-tested: the port came back on a new PID.
 - `MAX_PLAYERS` is 100, five times the target.
 
-For a class, use the LAN address (`http://<pc-ip>:8002`). The quick tunnel adds
-roughly 1.5s per request on this link; it is for phones outside the Wi-Fi, not
-the primary path for 20 players.
+### Through the public tunnel (20 learners)
+
+The tunnel was tested separately with 20 learners. Gzip cuts `learn.html` from
+258KB to 105KB per phone, which matters on this upstream link:
+
+| Burst through the tunnel | Result |
+|---|---|
+| 20 phones loading `/learn` at once | all 200, p95 2.95s, 2.1MB total |
+| 20 simultaneous quiz joins | all 200, p95 193ms |
+| 20 SSE streams open | 20/20 |
+| 20 players answering 3 questions | every answer 200, p95 457ms |
+| 20 exam submissions | all 200, p95 120ms |
+
+The first page load is bandwidth-bound at about 3s for 20 phones; after that,
+quiz actions are under half a second. That is usable when the class is outside
+the Wi-Fi. On site, the LAN is still faster and does not depend on the internet.
+
+For a class, use the LAN address (`http://<pc-ip>:8002`).
 
 ## Question bank workflow
 
@@ -126,12 +141,13 @@ node _verify_quiz.cjs   # 40 static checks: syntax, brand, typography floors, no
 node test_quiz.cjs      # 41 live-quiz checks: host + 2 players, scoring, podium, EN
 node test_learn.cjs     # 73 platform checks: exam, resume, submit, review, practice, phone shell
 node test_load.cjs      # 20 load checks: 30 assets, 30 submits, 30 joins, 30 streams
+node test_tunnel.cjs    # 15 checks: 20 learners through the public tunnel
 node test_supervise.cjs # 5 checks: kill the child, supervisor brings it back
 node _audit_learn.cjs   # layout audit: overflow, tiny type, header height, dashboard
 ```
 
-Current status: 40/40, 41/41, 73/73, 20/20 load, 5/5 supervisor, no layout
-defects at 360/390/1280.
+Current status: 40/40, 41/41, 73/73, 20/20 load, 15/15 tunnel, 5/5 supervisor,
+no layout defects at 360/390/1280.
 
 Test environment note: on this machine a Chrome instance with **2 or more pages**
 wedges CDP (the first `Runtime.callFunctionOn` never returns and the suite hangs).
@@ -162,7 +178,7 @@ hangs right after `page.goto` on a multi-page setup, that is why.
 - `dashboard.html` generated trainer dashboard.
 - `bank/` schema, builder, templates, source bank, build report.
 - `_verify_quiz.cjs`, `test_quiz.cjs`, `test_learn.cjs`, `test_load.cjs`,
-  `test_supervise.cjs`, `_audit_learn.cjs`.
+  `test_tunnel.cjs`, `test_supervise.cjs`, `_audit_learn.cjs`.
 - `supervise.js` keeps the server alive and writes `logs/server.log`.
 - `_embed_fonts.cjs` re-embeds the JH Sans subsets (idempotent).
 - `_serve_quiz.ps1` server + tunnel launcher.

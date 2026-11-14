@@ -12,7 +12,8 @@
     "test:learn": "node test_learn.cjs",
     "audit": "node _audit_learn.cjs",
     "test:load": "node test_load.cjs",
-    "test:supervise": "node test_supervise.cjs"
+    "test:supervise": "node test_supervise.cjs",
+    "test:tunnel": "node test_tunnel.cjs"
   },
   "keywords": [],
   "author": "",
