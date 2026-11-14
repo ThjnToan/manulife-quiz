@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MIT · Phòng luyện thi Manulife</title>
 <meta name="theme-color" content="#282B3E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MIT Luyện thi">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2300A758'/%3E%3Cpath d='M7 22V10l5 7 5-7v12' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M21 22V10' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>/*FONTS*/
 :root{
@@ -279,6 +283,75 @@ h2.sec{font-size:19px;margin:26px 0 12px;letter-spacing:-.01em}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 .foot{max-width:860px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:12px;line-height:1.6}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- phone shell ---------- */
+.tabbar{display:none}
+.quick{display:none}
+.swipe{display:none}
+.navbtn{display:none}
+.sheet-hd{display:none}
+@media(max-width:640px){
+  body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+  .tabbar{
+    display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:55;
+    background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  .tabbar a{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    text-decoration:none;color:var(--muted);font-size:10.5px;font-weight:700;min-height:46px;border-radius:8px;
+  }
+  .tabbar a svg{width:21px;height:21px}
+  .tabbar a[aria-current="page"]{color:var(--green);background:var(--tint)}
+  main{padding-bottom:18px}
+  body[data-view="lam-bai"]{padding-bottom:0}
+  body[data-view="lam-bai"] .tabbar,body.round .tabbar{display:none}
+  body.round{padding-bottom:0}
+  body.round main{padding-bottom:104px}
+  .nav{display:none}
+  body[data-view="lam-bai"] main,body[data-view="luyen"] main,body[data-view="on-tap"] main{padding-bottom:104px}
+  body.sheet-open:before{content:"";position:fixed;inset:0;background:rgba(20,22,32,.4);z-index:65}
+  .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}
+  .quick a{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    background:#fff;border:1px solid var(--line);border-radius:10px;min-height:76px;
+    text-decoration:none;color:var(--ink);font-size:11.5px;font-weight:700;text-align:center;padding:10px 6px;
+  }
+  .quick a svg{color:var(--green)}
+  .swipe{display:block;font-size:11px;color:var(--muted);margin:-4px 0 8px}
+  .exams{
+    display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;
+    margin:0 -12px;padding:2px 12px 8px;scrollbar-width:none;
+  }
+  .exams::-webkit-scrollbar{display:none}
+  .exam{flex:0 0 82%;scroll-snap-align:start}
+  .exam .sub{min-height:0}
+  .exam .btn{width:100%}
+  .qfoot{
+    position:fixed;left:0;right:0;bottom:0;z-index:45;margin:0;flex-wrap:nowrap;
+    background:#fff;border-top:1px solid var(--line);
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+  .qfoot .btn,.qfoot .flagbtn{min-height:44px}
+  .navbtn{display:inline-flex}
+  .exambar{gap:8px;padding:9px 10px}
+  .exambar .pbar{display:none}
+  .npanel{
+    position:fixed;left:0;right:0;bottom:0;z-index:70;margin:0;max-height:74vh;overflow:auto;
+    border-radius:12px 12px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));
+  }
+  .npanel summary{display:none}
+  .npanel .sheet-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-size:14px}
+  .npanel .sheet-hd b{font-size:15px}
+  .navgrid{grid-template-columns:repeat(6,1fr)}
+  .scorecard{padding:18px}
+  .reviewhead{position:sticky;top:53px;background:var(--soft);padding:8px 0;z-index:10}
+}
+@media(max-width:380px){
+  .qfoot .mini{display:none}
+  .tabbar a{font-size:10px}
+  .exambar .clk{font-size:16px;min-width:54px}
+  .exambar .pos{font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -297,6 +370,13 @@ h2.sec{font-size:19px;margin:26px 0 12px;letter-spacing:-.01em}
   <button class="who guest" id="who" type="button">Khách</button>
 </header>
 <main id="app"></main>
+<nav class="tabbar" aria-label="Điều hướng điện thoại">
+  <a href="#/" data-tab="home"><i data-ic="home"></i><span>Học</span></a>
+  <a href="#/luyen" data-tab="practice"><i data-ic="target"></i><span>Luyện</span></a>
+  <a href="#/thi" data-tab="exam"><i data-ic="list"></i><span>Thi</span></a>
+  <a href="#/tien-do" data-tab="progress"><i data-ic="chart"></i><span>Tiến độ</span></a>
+  <a href="#/tra-cuu" data-tab="bank"><i data-ic="search"></i><span>Tra cứu</span></a>
+</nav>
 <div class="foot">Nội bộ Manulife Việt Nam · VP Đà Nẵng. Câu hỏi bám sát slide MIT 3 buổi.</div>
 <div id="toast" class="toast" role="status"></div>
 <script>
@@ -321,6 +401,11 @@ const shuffle = (arr, rnd) => { for (let i = arr.length - 1; i > 0; i--) { const
 const rng = seed => { let a = seed >>> 0; return () => { a += 0x6D2B79F5; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 
 const IC = {
+  home: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>',
+  book: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h13a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2z"/><path d="M8 4v16"/></svg>',
+  target: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
+  chart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M2 20h20"/></svg>',
+  grid: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg>',
   clock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   list: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
   arrow: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
@@ -331,6 +416,8 @@ const IC = {
   user: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
   search: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>'
 };
+
+document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = IC[el.dataset.ic] || ''; });
 
 /* ------------------------------------------------------------------ profile */
 function profile() { return load(K.p, {name: ''}); }
@@ -450,11 +537,50 @@ async function syncAttempt(a) {
 }
 
 /* ------------------------------------------------------------------ views */
-const NAV = {home: '#/', progress: '#/tien-do', bank: '#/tra-cuu'};
+const NAV = {home: '#/', practice: '#/luyen', exam: '#/thi', progress: '#/tien-do', bank: '#/tra-cuu'};
 function setNav(key) {
   document.querySelectorAll('[data-nav]').forEach(a => {
     if (a.dataset.nav === key) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
+  document.querySelectorAll('[data-tab]').forEach(a => {
+    if (a.dataset.tab === key) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
+
+function examCardHtml(e, best) {
+  const cls = best == null ? 'nil' : (best >= e.pass ? 'ok' : 'no');
+  return `<article class="exam">
+      <div class="hd"><h3>${esc(e.title)}</h3><span class="best ${cls}">${best == null ? 'chưa thi' : 'cao nhất ' + best + '%'}</span></div>
+      <p class="sub">${esc(e.sub)}</p>
+      <div class="meta"><i>${IC.list} ${e.actual} câu</i><i>${IC.clock} ${e.minutes} phút</i><i>đạt ${e.pass}%</i></div>
+      <a class="btn pri" href="#/thi/${e.id}">Vào thi ${IC.arrow}</a>
+    </article>`;
+}
+
+function examCardsHtml(list) {
+  const best = {};
+  list.forEach(a => { if (a.mode === 'exam' && (!best[a.examId] || a.pct > best[a.examId])) best[a.examId] = a.pct; });
+  return BANK.exams.map(e => examCardHtml(e, best[e.id])).join('');
+}
+
+function topicGroups() {
+  const st = stats();
+  return [1, 2, 3].map(bai => {
+    const ts = BANK.topics.filter(t => t.bai === bai);
+    const rows = ts.map(t => {
+      const qs = BANK.questions.filter(q => q.topic === t.slug);
+      let ok = 0, tot = 0;
+      qs.forEach(q => { const r = st[q.id]; if (r) { ok += r.ok; tot += r.ok + r.bad; } });
+      const m = pct(ok, tot);
+      const cls = tot === 0 ? '' : (m >= 80 ? '' : (m >= 50 ? 'mid' : 'low'));
+      return `<div class="trow">
+        <div><div class="tname">${esc(t.name)}</div><div class="tmeta">${qs.length} câu${tot ? ' · đã làm ' + tot + ' lượt' : ''}</div></div>
+        <div class="bar ${cls}" title="${tot ? m + '% đúng' : 'chưa có dữ liệu'}"><i style="width:${tot ? Math.max(3, m) : 0}%"></i></div>
+        <div class="right"><a class="btn sm" href="#/luyen/${t.slug}">Luyện</a></div>
+      </div>`;
+    }).join('');
+    return `<div class="bai-hd">Buổi ${bai}</div>${rows}`;
+  }).join('');
 }
 
 function viewHome() {
@@ -464,32 +590,8 @@ function viewHome() {
   list.forEach(a => { if (a.mode === 'exam' && (!best[a.examId] || a.pct > best[a.examId])) best[a.examId] = a.pct; });
   const done = Object.values(stats()).reduce((n, r) => n + r.ok + r.bad, 0);
   const recent = list.slice(0, 5);
-  const examCards = BANK.exams.map(e => {
-    const b = best[e.id];
-    const cls = b == null ? 'nil' : (b >= e.pass ? 'ok' : 'no');
-    return `<article class="exam">
-      <div class="hd"><h3>${esc(e.title)}</h3><span class="best ${cls}">${b == null ? 'chưa thi' : 'cao nhất ' + b + '%'}</span></div>
-      <p class="sub">${esc(e.sub)}</p>
-      <div class="meta"><i>${IC.list} ${e.actual} câu</i><i>${IC.clock} ${e.minutes} phút</i><i>đạt ${e.pass}%</i></div>
-      <a class="btn pri" href="#/thi/${e.id}">Vào thi ${IC.arrow}</a>
-    </article>`;
-  }).join('');
-  const groups = [1, 2, 3].map(bai => {
-    const ts = BANK.topics.filter(t => t.bai === bai);
-    const rows = ts.map(t => {
-      const n = BANK.questions.filter(q => q.topic === t.slug).length;
-      let ok = 0, tot = 0;
-      BANK.questions.filter(q => q.topic === t.slug).forEach(q => { const r = stats()[q.id]; if (r) { ok += r.ok; tot += r.ok + r.bad; } });
-      const m = pct(ok, tot);
-      const cls = tot === 0 ? '' : (m >= 80 ? '' : (m >= 50 ? 'mid' : 'low'));
-      return `<div class="trow">
-        <div><div class="tname">${esc(t.name)}</div><div class="tmeta">${n} câu${tot ? ' · đã làm ' + tot + ' lượt' : ''}</div></div>
-        <div class="bar ${cls}" title="${tot ? m + '% đúng' : 'chưa có dữ liệu'}"><i style="width:${tot ? Math.max(3, m) : 0}%"></i></div>
-        <div class="right"><a class="btn sm" href="#/luyen/${t.slug}">Luyện</a></div>
-      </div>`;
-    }).join('');
-    return `<div class="bai-hd">Buổi ${bai}</div>${rows}`;
-  }).join('');
+  const examCards = examCardsHtml(list);
+  const groups = topicGroups();
   app.innerHTML = `
     <section class="hero">
       <div>
@@ -499,6 +601,11 @@ function viewHome() {
       </div>
       <div class="fig"><b>${BANK.questions.length}</b><span>câu hỏi</span></div>
     </section>
+    <nav class="quick" aria-label="Lối tắt">
+      <a href="#/thi">${IC.list}<span>Thi thử</span></a>
+      <a href="#/luyen">${IC.target}<span>Luyện tập</span></a>
+      <a href="#/tra-cuu">${IC.search}<span>Tra cứu</span></a>
+    </nav>
     <div class="stats">
       <div class="stat"><b>${BANK.exams.length}</b><span>đề thi thử</span></div>
       <div class="stat"><b>${list.filter(a => a.mode === 'exam').length}</b><span>lần thi</span></div>
@@ -507,6 +614,7 @@ function viewHome() {
     </div>
     <h2 class="sec">Thi thử</h2>
     <p class="hint">Đề trộn ngẫu nhiên trong từng chủ đề, chấm theo thang 100, đạt từ ${BANK.exams[0] ? BANK.exams[0].pass : 80}%.</p>
+    <p class="swipe">Vuốt ngang để xem các đề.</p>
     <div class="exams">${examCards}</div>
     <div class="secRow"><h2>Luyện theo chủ đề</h2><a class="lnk" href="#/tra-cuu">Xem toàn bộ câu hỏi</a></div>
     <div class="topics">${groups}</div>
@@ -520,8 +628,33 @@ function viewHome() {
       </a>`).join('') : '<div class="empty">Chưa có lần làm nào. Bắt đầu bằng một đề thi thử.</div>'}</div>`;
 }
 
+function viewExamList() {
+  setNav('exam');
+  const list = attempts();
+  app.innerHTML = `
+    <a class="btn sm ghost" href="#/">${IC.back} Trang chủ</a>
+    <h1 style="font-size:24px;margin:12px 0 6px">Thi thử</h1>
+    <p class="hint" style="margin-bottom:14px">Bốn đề, chấm theo thang 100. Đề trộn câu theo chủ đề nên mỗi lần làm lại khác nhau.</p>
+    <div class="exams">${examCardsHtml(list)}</div>
+    <div class="panel" style="margin-top:14px">
+      <h3>Trước khi thi</h3>
+      <p class="hint">Không xem đáp án trong lúc làm. Hết giờ tự nộp. Sau khi nộp, xem lại từng câu kèm giải thích và số slide.</p>
+      <div class="actions"><a class="btn" href="#/tra-cuu">Tra cứu câu hỏi</a><a class="btn ghost" href="#/luyen">Luyện trước</a></div>
+    </div>`;
+}
+
+function viewPracticeList() {
+  setNav('practice');
+  app.innerHTML = `
+    <a class="btn sm ghost" href="#/">${IC.back} Trang chủ</a>
+    <h1 style="font-size:24px;margin:12px 0 6px">Luyện theo chủ đề</h1>
+    <p class="hint" style="margin-bottom:14px">Mỗi vòng 10 câu, trả lời xong thấy ngay đáp án và giải thích. Câu từng sai được ưu tiên xuất hiện lại.</p>
+    <div class="topics">${topicGroups()}</div>
+    <div class="actions"><a class="btn" href="#/tra-cuu">Tra cứu toàn bộ câu hỏi</a><a class="btn ghost" href="#/thi">Thi thử</a></div>`;
+}
+
 function viewExamIntro(id) {
-  setNav('home');
+  setNav('exam');
   const e = examById(id);
   if (!e) { location.hash = '#/'; return; }
   const p = profile();
@@ -565,7 +698,7 @@ let tickT = null;
 function stopTick() { if (tickT) { clearInterval(tickT); tickT = null; } }
 
 function viewRunner(id) {
-  setNav('home');
+  setNav('exam');
   const e = examById(id);
   const st = load(K.r, null);
   if (!e || !st || st.examId !== id || !st.ids) { location.hash = '#/thi/' + id; return; }
@@ -579,10 +712,24 @@ function viewRunner(id) {
       <div class="clk" id="clk">${fmtClock(st.endsAt - now())}</div>
       <div class="pos" id="pos">Câu ${idx + 1}/${st.ids.length}</div>
       <div class="pbar"><i id="pbar" style="width:${answered() * 100 / st.ids.length}%"></i></div>
+      <button class="btn sm ghost navbtn" id="navbtn" type="button" aria-expanded="false" aria-controls="npanel">${IC.grid}<span class="lbl">Bảng câu</span></button>
       <button class="btn dark sm" id="submit" type="button">Nộp bài</button>
     </div>
     <div class="qcard" id="qcard"></div>
-    <details class="npanel"><summary>Bảng câu hỏi</summary><div class="navgrid" id="navgrid"></div></details>`;
+    <details class="npanel" id="npanel"><summary>Bảng câu hỏi</summary>
+      <div class="sheet-hd"><b>Bảng câu hỏi</b><button class="btn sm ghost" id="sheetClose" type="button">Đóng</button></div>
+      <div class="navgrid" id="navgrid"></div></details>`;
+
+  const panel = $('#npanel'), navbtn = $('#navbtn');
+  const isPhone = () => window.matchMedia('(max-width:640px)').matches;
+  const syncSheet = () => {
+    document.body.classList.toggle('sheet-open', !!panel.open && isPhone());
+    navbtn.setAttribute('aria-expanded', panel.open ? 'true' : 'false');
+  };
+  panel.addEventListener('toggle', syncSheet);
+  navbtn.onclick = () => { panel.open = !panel.open; };
+  $('#sheetClose').onclick = () => { panel.open = false; };
+  syncSheet();
 
   function paint() {
     const qq = q(), pick = st.picks[qq.id];
@@ -596,12 +743,12 @@ function viewRunner(id) {
           <span class="let">${'ABCD'[i]}</span><span>${esc(t)}</span>
         </button>`).join('')}</div>
       <div class="qfoot">
-        <button class="btn sm" id="prev" type="button" ${idx === 0 ? 'disabled' : ''}>${IC.back} Câu trước</button>
-        <button class="flagbtn" id="flag" type="button" aria-pressed="${!!st.flags[qq.id]}">${IC.flag} Đánh dấu</button>
+        <button class="btn sm" id="prev" type="button" ${idx === 0 ? 'disabled' : ''}>${IC.back}<span class="lbl mini">Câu trước</span></button>
+        <button class="flagbtn" id="flag" type="button" aria-pressed="${!!st.flags[qq.id]}">${IC.flag}<span class="lbl mini">Đánh dấu</span></button>
         <span class="sp"></span>
         ${idx === st.ids.length - 1
-          ? '<button class="btn dark sm" id="next" type="button">Xem lại và nộp</button>'
-          : `<button class="btn pri sm" id="next" type="button">Câu sau ${IC.arrow}</button>`}
+          ? '<button class="btn dark sm" id="next" type="button"><span class="lbl">Xem lại và nộp</span></button>'
+          : `<button class="btn pri sm" id="next" type="button"><span class="lbl">Câu sau</span> ${IC.arrow}</button>`}
       </div>`;
     $('#opts').addEventListener('click', ev => {
       const b = ev.target.closest('.opt'); if (!b) return;
@@ -625,7 +772,7 @@ function viewRunner(id) {
       if (i === idx) cls.push('cur');
       return `<button class="${cls.join(' ')}" type="button" data-i="${i}" aria-label="Câu ${i + 1}">${i + 1}</button>`;
     }).join('');
-    g.querySelectorAll('button').forEach(b => { b.onclick = () => { idx = Number(b.dataset.i); st.idx = idx; save(K.r, st); paint(); }; });
+    g.querySelectorAll('button').forEach(b => { b.onclick = () => { idx = Number(b.dataset.i); st.idx = idx; save(K.r, st); if (isPhone()) panel.open = false; paint(); }; });
   }
   function confirmSubmit() {
     const left = st.ids.length - answered();
@@ -671,11 +818,11 @@ function submitExam(auto) {
 }
 
 function viewResult(aid, mode) {
-  setNav('home');
   const a = attempts().find(x => x.id === aid);
   if (!a) { location.hash = '#/'; return; }
   const e = examById(a.examId);
   const isPractice = a.mode === 'practice';
+  setNav(isPractice ? 'practice' : 'exam');
   const wrong = a.rows.filter(r => !r.ok);
   const list = mode === 'wrong' ? wrong : a.rows;
   const topicRows = Object.keys(a.topics).sort((x, y) => a.topics[x].ok / a.topics[x].total - a.topics[y].ok / a.topics[y].total).map(t => {
@@ -731,7 +878,7 @@ function viewResult(aid, mode) {
 
 let reviewIds = null;
 function viewPractice(slug) {
-  setNav('home');
+  setNav('practice');
   const topic = BANK.topics.find(t => t.slug === slug);
   if (!topic) { location.hash = '#/'; return; }
   startPractice(BANK.questions.filter(q => q.topic === slug).map(q => q.id), topic.name);
@@ -750,6 +897,7 @@ function startPractice(ids, title) {
     return wb - wa;
   });
   pr = {ids: pool.slice(0, 10), idx: 0, picks: {}, revealed: false, title, right: 0, wrong: []};
+  document.body.classList.add('round');
   paintPractice();
 }
 
@@ -800,6 +948,7 @@ function paintPractice() {
 }
 
 function finishPractice() {
+  document.body.classList.remove('round');
   const total = pr.ids.length, right = total - pr.wrong.length;
   const rows = pr.ids.map(id => ({qid: id, c: pr.picks[id] == null ? -1 : pr.picks[id], ok: pr.picks[id] === byId[id].correct, correct: byId[id].correct, topic: byId[id].topic}));
   const topics = {};
@@ -830,7 +979,7 @@ function viewReview(attemptId) {
   const ids = reviewIds;
   if (!ids || !ids.length) { location.hash = '#/ket-qua/' + attemptId; return; }
   reviewIds = null;
-  setNav('home');
+  setNav('practice');
   startPractice(ids, 'Làm lại câu sai');
 }
 
@@ -918,16 +1067,19 @@ function viewBank() {
 function route() {
   stopTick();
   viewRunner.warned = false;
+  document.body.classList.remove('sheet-open');
+  document.body.classList.remove('round');
   const h = location.hash.replace(/^#/, '') || '/';
   const path = h.split('?')[0];
   const p = path.split('/').filter(Boolean);
+  document.body.dataset.view = p[0] || 'home';
   window.scrollTo(0, 0);
   if (!BANK) { app.innerHTML = '<div class="card"><h1>Chưa có ngân hàng câu hỏi</h1><p class="lead">Chạy <b>python bank/build_bank.py</b> rồi mở lại trang.</p></div>'; return; }
   if (!p.length) return viewHome();
-  if (p[0] === 'thi' && p[1]) return viewExamIntro(p[1]);
+  if (p[0] === 'thi') return p[1] ? viewExamIntro(p[1]) : viewExamList();
   if (p[0] === 'lam-bai' && p[1]) return viewRunner(p[1]);
   if (p[0] === 'ket-qua' && p[1]) return viewResult(p[1], p[2]);
-  if (p[0] === 'luyen' && p[1]) return viewPractice(p[1]);
+  if (p[0] === 'luyen') return p[1] ? viewPractice(p[1]) : viewPracticeList();
   if (p[0] === 'on-tap' && p[1]) return viewReview(p[1]);
   if (p[0] === 'tien-do') return viewProgress();
   if (p[0] === 'tra-cuu') return viewBank();

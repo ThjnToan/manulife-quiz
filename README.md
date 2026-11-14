@@ -50,6 +50,17 @@ one targeting 8002; the dash tunnel on 8873 must stay).
 - **Bank browser:** search and filter all questions with answers, for study or
   for preparing a class.
 
+### Phone UI
+
+- Bottom tab bar with five destinations (Học, Luyện, Thi, Tiến độ, Tra cứu),
+  visible at 640px and below and hidden during an exam or practice round.
+- Home uses three large quick actions, a swipeable exam carousel and 44px tap
+  targets; the desktop layout is unchanged.
+- The exam gets a fixed bottom answer bar and a bottom-sheet question map, so
+  the thumb reaches everything without scrolling to the top.
+- iOS home-screen icon opens without browser chrome (`apple-mobile-web-app-capable`);
+  Android adds a home-screen shortcut.
+
 No accounts. A learner types a name; the same name on the same device keeps
 progress. Server analytics are keyed by that typed name.
 
@@ -81,11 +92,11 @@ self-contained and works from `file://` as well as from the server.
 ```bash
 node _verify_quiz.cjs   # 40 static checks: syntax, brand, typography floors, no leaks
 node test_quiz.cjs      # 41 live-quiz checks: host + 2 players, scoring, podium, EN
-node test_learn.cjs     # 47 platform checks: exam, resume, submit, review, practice, mobile
+node test_learn.cjs     # 73 platform checks: exam, resume, submit, review, practice, phone shell
 node _audit_learn.cjs   # layout audit: overflow, tiny type, header height, dashboard
 ```
 
-Current status: 40/40, 41/41, 47/47, no layout defects at 360/390/1280.
+Current status: 40/40, 41/41, 73/73, no layout defects at 360/390/1280.
 
 Test environment note: on this machine a Chrome instance with **2 or more pages**
 wedges CDP (the first `Runtime.callFunctionOn` never returns and the suite hangs).

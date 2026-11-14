@@ -196,6 +196,12 @@ async function overflow(page) {
     await page.setViewport({ width: 360, height: 740, deviceScaleFactor: 2 });
     await page.reload({ waitUntil: 'networkidle0' });
     ok('mobile: home no overflow at 360', (await overflow(page)) <= 1, await overflow(page));
+    ok('phone: tabbar visible at 360', (await page.$eval('.tabbar', e => getComputedStyle(e).display)) !== 'none');
+    await page.setViewport({ width: 1280, height: 900 });
+    await page.reload({ waitUntil: 'networkidle0' });
+    ok('desktop: tabbar hidden', (await page.$eval('.tabbar', e => getComputedStyle(e).display)) === 'none');
+    await page.setViewport({ width: 360, height: 740, deviceScaleFactor: 2 });
+    await page.reload({ waitUntil: 'networkidle0' });
     await page.screenshot({ path: path.join(SHOTS, 'learn_home_360.png'), fullPage: true });
     await page.goto(BASE + '/learn#/thi/b2', { waitUntil: 'networkidle0' });
     ok('mobile: intro no overflow at 360', (await overflow(page)) <= 1, await overflow(page));
@@ -203,6 +209,64 @@ async function overflow(page) {
     await page.waitForSelector('.exambar');
     ok('mobile: runner no overflow at 360', (await overflow(page)) <= 1, await overflow(page));
     await page.screenshot({ path: path.join(SHOTS, 'learn_exam_360.png'), fullPage: true });
+
+    /* ---------- phone shell ---------- */
+    await page.setViewport({ width: 390, height: 780, deviceScaleFactor: 2 });
+    await page.goto(BASE + '/learn', { waitUntil: 'networkidle0' });
+    await page.waitForSelector('.tabbar');
+    ok('phone: tabbar visible', (await page.$eval('.tabbar', e => getComputedStyle(e).display)) === 'grid');
+    ok('phone: five tabs', (await page.$$('.tabbar a')).length === 5);
+    ok('phone: every tab has an icon', (await page.$$eval('.tabbar a svg', svgs => svgs.length)) === 5);
+    const tabH = await page.$$eval('.tabbar a', as => Math.min(...as.map(a => a.getBoundingClientRect().height)));
+    ok('phone: tab targets at least 44px', tabH >= 44, tabH);
+    ok('phone: home tab active', (await page.$eval('.tabbar a[data-tab="home"]', e => e.getAttribute('aria-current'))) === 'page');
+    const car = await page.$eval('.exams', e => ({ sw: e.scrollWidth, cw: e.clientWidth }));
+    ok('phone: exam cards scroll horizontally', car.sw > car.cw + 20, car);
+
+    await page.click('.tabbar a[data-tab="practice"]');
+    await page.waitForSelector('.topics .trow');
+    ok('phone: practice tab route', (await page.$eval('#app h1', e => e.textContent)).includes('Luyện theo chủ đề'));
+    ok('phone: practice tab active', (await page.$eval('.tabbar a[data-tab="practice"]', e => e.getAttribute('aria-current'))) === 'page');
+
+    await page.click('.tabbar a[data-tab="exam"]');
+    await page.waitForSelector('.exams .exam');
+    ok('phone: exam tab route', (await page.$eval('#app h1', e => e.textContent)).includes('Thi thử'));
+    ok('phone: exam list has four papers', (await page.$$('.exams .exam')).length === 4);
+
+    await page.click('.tabbar a[data-tab="home"]');
+    await page.waitForSelector('.quick a');
+    ok('phone: quick actions rendered', (await page.$$('.quick a')).length === 3);
+    const quickH = await page.$$eval('.quick a', as => Math.min(...as.map(a => a.getBoundingClientRect().height)));
+    ok('phone: quick actions are tappable', quickH >= 60, quickH);
+
+    await page.goto(BASE + '/learn#/thi/b1', { waitUntil: 'networkidle0' });
+    await page.waitForSelector('#start');
+    await page.click('#start');
+    await page.waitForSelector('.exambar');
+    ok('phone: tabbar hidden in exam', (await page.$eval('.tabbar', e => getComputedStyle(e).display)) === 'none');
+    ok('phone: question map button shown', (await page.$eval('#navbtn', e => getComputedStyle(e).display)) !== 'none');
+    ok('phone: exam footer is fixed', (await page.$eval('.qfoot', e => getComputedStyle(e).position)) === 'fixed');
+    const optH = await page.$$eval('#opts .opt', os => Math.min(...os.map(o => o.getBoundingClientRect().height)));
+    ok('phone: answer targets at least 44px', optH >= 44, optH);
+
+    await page.click('#navbtn');
+    await sleep(150);
+    ok('phone: question map sheet opens', await page.$eval('#npanel', e => e.open));
+    ok('phone: sheet backdrop on', await page.evaluate(() => document.body.classList.contains('sheet-open')));
+    ok('phone: sheet close button visible', (await page.$eval('.sheet-hd', e => getComputedStyle(e).display)) === 'flex');
+    await page.click('#navgrid button[data-i="2"]');
+    await sleep(150);
+    ok('phone: picking a question closes the sheet', !(await page.$eval('#npanel', e => e.open)));
+    ok('phone: picked question is current', (await page.$eval('#pos', e => e.textContent)).startsWith('Câu 3/'));
+
+    await page.goto(BASE + '/learn#/luyen/rui-ro', { waitUntil: 'networkidle0' });
+    await page.waitForSelector('.qtext');
+    ok('phone: practice footer is fixed', (await page.$eval('.qfoot', e => getComputedStyle(e).position)) === 'fixed');
+    ok('phone: tabbar hidden during practice round', (await page.$eval('.tabbar', e => getComputedStyle(e).display)) === 'none');
+    ok('phone: practice next visible', await page.$eval('#next', e => {
+      const r = e.getBoundingClientRect();
+      return r.width > 60 && r.bottom <= window.innerHeight + 1 && r.top > window.innerHeight - 120;
+    }));
 
     const stats = JSON.parse((await get(BASE + '/api/stats')).body);
     ok('stats: attempts counted', stats.ok && stats.attempts >= 2, stats.attempts);

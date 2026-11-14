@@ -29,7 +29,7 @@ const get = url => new Promise((res, rej) => http.get(url, r => { let b = ''; r.
         const doc = document.documentElement;
         for (const el of document.querySelectorAll('body *')) {
           const cs = getComputedStyle(el);
-          if (cs.position === 'fixed' || el.closest('.toast')) continue;
+          if (cs.position === 'fixed' || el.closest('.toast') || el.closest('.exams')) continue;
           const r = el.getBoundingClientRect();
           if (r.width < 2 || r.height < 2) continue;
           if (r.right > doc.clientWidth + 1.5 || r.left < -1.5) {
@@ -47,7 +47,7 @@ const get = url => new Promise((res, rej) => http.get(url, r => { let b = ''; r.
         for (const el of document.querySelectorAll('.hero h1, .hero p, .qtext, .opt > span:last-child, .exam .sub, .rv .rq')) {
           if (el.scrollHeight > el.clientHeight + 2) clipped.push({ cls: String(el.className), sh: el.scrollHeight, ch: el.clientHeight });
         }
-        return { bad: bad.slice(0, 12), badCount: bad.length, tiny, clipped, header: document.querySelector('.top') ? document.querySelector('.top').getBoundingClientRect().height : 0 };
+        return { bad: bad.slice(0, 12), badCount: bad.length, docOverflow: doc.scrollWidth - doc.clientWidth, tiny, clipped, header: document.querySelector('.top') ? document.querySelector('.top').getBoundingClientRect().height : 0 };
       });
       console.log(label, JSON.stringify(out));
       return out;
@@ -55,6 +55,12 @@ const get = url => new Promise((res, rej) => http.get(url, r => { let b = ''; r.
 
     await audit('home1280', '/learn', 1280, 950);
     await audit('home360', '/learn', 360, 740);
+    console.log('phone-home', JSON.stringify(await page.evaluate(() => {
+      window.scrollTo(0, document.body.scrollHeight);
+      const tb = document.querySelector('.tabbar').getBoundingClientRect();
+      const ft = document.querySelector('.foot').getBoundingClientRect();
+      return { tabTop: Math.round(tb.top), tabBottom: Math.round(tb.bottom), vh: window.innerHeight, footBottom: Math.round(ft.bottom), clear: ft.bottom <= tb.top + 1 };
+    })));
     await audit('intro360', '/learn#/thi/all', 360, 740);
     await page.setViewport({ width: 390, height: 780 });
     await page.goto(BASE + '/learn#/thi/all', { waitUntil: 'networkidle0' });
@@ -62,9 +68,24 @@ const get = url => new Promise((res, rej) => http.get(url, r => { let b = ''; r.
     await page.click('#start');
     await page.waitForSelector('.exambar');
     await audit('exam390', '/learn#/lam-bai/all', 390, 780);
+    console.log('phone-exam', JSON.stringify(await page.evaluate(() => {
+      window.scrollTo(0, document.body.scrollHeight);
+      const qf = document.querySelector('.qfoot').getBoundingClientRect();
+      const os = [...document.querySelectorAll('#opts .opt')];
+      const last = os[os.length - 1].getBoundingClientRect();
+      return { footTop: Math.round(qf.top), footBottom: Math.round(qf.bottom), vh: window.innerHeight, lastBottom: Math.round(last.bottom), clear: last.bottom <= qf.top + 1 };
+    })));
     await page.goto(BASE + '/learn#/ket-qua/xyz', { waitUntil: 'networkidle0' });
     await audit('progress390', '/learn#/tien-do', 390, 780);
     await audit('bank390', '/learn#/tra-cuu', 390, 780);
+    await page.goto(BASE + '/learn#/luyen/rui-ro', { waitUntil: 'networkidle0' });
+    await sleep(200);
+    console.log('phone-practice', JSON.stringify(await page.evaluate(() => {
+      window.scrollTo(0, document.body.scrollHeight);
+      const qf = document.querySelector('.qfoot').getBoundingClientRect();
+      const tb = getComputedStyle(document.querySelector('.tabbar')).display;
+      return { footTop: Math.round(qf.top), footBottom: Math.round(qf.bottom), vh: window.innerHeight, tabbar: tb, clear: qf.bottom <= window.innerHeight + 1 };
+    })));
     await page.setViewport({ width: 1280, height: 900 });
     await page.goto(BASE + '/dashboard', { waitUntil: 'networkidle0' });
     await sleep(400);
