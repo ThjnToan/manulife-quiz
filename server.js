@@ -5,6 +5,9 @@
  *
  * API
  *   GET  /                        -> index.html
+ *   GET  /learn                   -> learn.html (self-study platform)
+ *   GET  /dashboard               -> dashboard.html (trainer view)
+ *   GET  /bank.json               -> question bank
  *   GET  /api/health              -> {ok, games}
  *   GET  /api/qr?data=<url>       -> image/svg+xml QR for that URL
  *   GET  /api/stream?pin&token    -> SSE state stream (role-filtered)
@@ -13,6 +16,10 @@
  *   POST /api/join                {pin, name, token?}      -> {pin, token, name}
  *   POST /api/answer              {pin, token, c}          -> submit answer
  *   POST /api/action              {pin, token, action, ...}-> host controls
+ *   POST /api/attempt             {name, examId, mode, ms, answers} -> graded attempt
+ *   GET  /api/attempts            -> recent attempts (JSON)
+ *   GET  /api/stats               -> aggregate learner analytics
+ *   GET  /api/attempts.csv        -> attempts export
  *
  * Security rule: player payloads NEVER contain `correct` while phase=question.
  */
@@ -24,12 +31,18 @@ const QRCode = require('qrcode');
 const PORT = Number(process.env.QUIZ_PORT || process.env.PORT || 8002);
 const QFILE = process.env.QUIZ_QUESTIONS || path.join(__dirname, 'questions.json');
 const INDEX = path.join(__dirname, 'index.html');
+const LEARN = path.join(__dirname, 'learn.html');
+const DASH = path.join(__dirname, 'dashboard.html');
+const BANK_FILE = process.env.QUIZ_BANK || path.join(__dirname, 'bank.json');
+const DATA_DIR = path.join(__dirname, 'data');
+const ATTEMPT_FILE = path.join(DATA_DIR, 'attempts.jsonl');
 const MAX_PLAYERS = 100;
 const GAME_TTL_MS = 4 * 60 * 60 * 1000;   // idle games are swept after 4h
 const MIN_DUR = 10, MAX_DUR = 90;
 
 const games = new Map();          // pin -> game
 const conns = new Map();          // pin -> Set<{res}>
+const held = new Map();           // pin -> Set<fn>  parked long-poll requests
 
 const now = () => Date.now();
 const tok = () => require('crypto').randomBytes(12).toString('hex');
@@ -69,7 +82,7 @@ function newGame() {
     questions: loadQuestions(),
     duration: 20,
     players: new Map(),            // token -> {name, score, streak, answers:{}}
-    qStart: 0, qEnd: 0, submitted: 0,
+    qStart: 0, qEnd: 0, submitted: 0, ver: 0,
     timer: null, touched: now()
   };
   games.set(g.pin, g);
@@ -77,6 +90,22 @@ function newGame() {
 }
 
 function touch(g) { g.touched = now(); }
+
+/* LAN join links (same Wi-Fi beats any tunnel: sub-10ms vs 1s+). */
+let LAN_CACHE = null, LAN_AT = 0;
+function lanUrls() {
+  if (LAN_CACHE && now() - LAN_AT < 60000) return LAN_CACHE;
+  const os = require('os');
+  const out = [];
+  const ifs = os.networkInterfaces();
+  for (const key of Object.keys(ifs)) {
+    for (const i of (ifs[key] || [])) {
+      if ((i.family === 'IPv4' || i.family === 4) && !i.internal) out.push('http://' + i.address + ':' + PORT);
+    }
+  }
+  LAN_CACHE = out; LAN_AT = now();
+  return out;
+}
 
 function getGame(pin) {
   if (typeof pin !== 'string' || !/^\d{4}$/.test(pin)) return null;
@@ -221,7 +250,7 @@ function publicRows(g, token) {
 
 function stateFor(g, role, token) {
   const base = {
-    serverNow: now(), role, pin: g.pin, phase: g.phase,
+    serverNow: now(), role, pin: g.pin, phase: g.phase, ver: g.ver || 0,
     qIndex: g.qIndex, total: g.questions.length, duration: g.duration,
     count: g.players.size
   };
@@ -243,6 +272,7 @@ function stateFor(g, role, token) {
       host.deadline = g.phase === 'question' ? g.qEnd : null;
     }
     if (g.phase === 'board' || g.phase === 'final') host.board = publicRows(g, token).rows;
+    if (g.phase === 'lobby') host.lan = lanUrls();   // same-Wi-Fi join links
     return host;
   }
 
@@ -274,17 +304,48 @@ function stateFor(g, role, token) {
 }
 
 /* ------------------------------------------------------------------- push */
+/* Push = one state bump: SSE sockets get it live, parked long-polls get it as
+ * a completed response. Long polling is the transport that survives anything
+ * (a buffering proxy, a dead EventSource), so it must never lag behind. */
 function push(g) {
+  g.ver += 1;
   const set = conns.get(g.pin);
-  if (!set || set.size === 0) return;
-  for (const c of [...set]) {
-    try {
-      c.res.write('data: ' + JSON.stringify(stateFor(g, c.role, c.token)) + '\n\n');
-    } catch (e) {
-      set.delete(c);
-      try { c.res.end(); } catch (_) {}
+  if (set && set.size) {
+    for (const c of [...set]) {
+      try {
+        c.res.write('data: ' + JSON.stringify(stateFor(g, c.role, c.token)) + '\n\n');
+      } catch (e) {
+        set.delete(c);
+        try { c.res.end(); } catch (_) {}
+      }
     }
   }
+  const h = held.get(g.pin);
+  if (h && h.size) {
+    for (const f of [...h]) {
+      h.delete(f);
+      try { f(); } catch (_) {}
+    }
+    if (h.size === 0) held.delete(g.pin);
+  }
+}
+
+/* Park a /api/state request until the game state moves (or `wait` elapses). */
+function park(g, res, role, token, wait) {
+  let done = false, t = null;
+  const drop = () => {
+    if (done) return false;
+    done = true;
+    if (t) clearTimeout(t);
+    const s = held.get(g.pin);
+    if (s) { s.delete(fire); if (s.size === 0) held.delete(g.pin); }
+    return true;
+  };
+  const fire = () => { if (drop()) send(res, 200, stateFor(g, role, token)); };
+  t = setTimeout(fire, wait);
+  if (!held.has(g.pin)) held.set(g.pin, new Set());
+  held.get(g.pin).add(fire);
+  res.on('close', () => { if (!done) { done = true; if (t) clearTimeout(t); const s = held.get(g.pin); if (s) { s.delete(fire); if (s.size === 0) held.delete(g.pin); } } });
 }
 
 /* --------------------------------------------------------------- http utils */
@@ -292,6 +353,14 @@ function send(res, st, obj) {
   const body = JSON.stringify(obj);
   res.writeHead(st, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(body);
+}
+
+function serveStatic(res, file, type) {
+  fs.readFile(file, (err, buf) => {
+    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('missing'); return; }
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+    res.end(buf);
+  });
 }
 
 function readBody(req, cb) {
@@ -312,6 +381,142 @@ function cleanName(s) {
   return s.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16);
 }
 
+/* ------------------------------------------------------- learning platform */
+/* The trainer dashboard and /api/attempt grade against the same bank.json the
+ * learn page embeds, so a rebuild of the bank changes both in lockstep. */
+let bankCache = { mtime: 0, data: null };
+function loadBank() {
+  try {
+    const st = fs.statSync(BANK_FILE);
+    if (bankCache.data && st.mtimeMs === bankCache.mtime) return bankCache.data;
+    const data = JSON.parse(fs.readFileSync(BANK_FILE, 'utf8'));
+    bankCache = { mtime: st.mtimeMs, data };
+    return data;
+  } catch (e) {
+    return null;
+  }
+}
+
+function readAttempts(limit) {
+  try {
+    const raw = fs.readFileSync(ATTEMPT_FILE, 'utf8');
+    const out = [];
+    for (const line of raw.split('\n')) {
+      if (!line.trim()) continue;
+      try { out.push(JSON.parse(line)); } catch (e) {}
+    }
+    out.sort((a, b) => b.at - a.at);
+    return out.slice(0, Math.max(1, Math.min(5000, limit || 500)));
+  } catch (e) {
+    return [];
+  }
+}
+
+function gradeAttempt(body) {
+  const bank = loadBank();
+  if (!bank) return { st: 503, err: 'bank' };
+  if (!body || typeof body !== 'object') return { st: 400, err: 'body' };
+  const name = (typeof body.name === 'string'
+    ? body.name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24)
+    : '') || 'Khách';
+  const mode = body.mode === 'practice' ? 'practice' : 'exam';
+  const examId = String(body.examId || '').slice(0, 20);
+  const exam = (bank.exams || []).find(e => e.id === examId);
+  if (mode === 'exam' && !exam) return { st: 400, err: 'exam' };
+  const ms = Math.max(0, Math.min(3 * 60 * 60 * 1000, Number(body.ms) || 0));
+  const qmap = new Map(bank.questions.map(q => [q.id, q]));
+  const seen = new Set();
+  const rows = [];
+  for (const a of (Array.isArray(body.answers) ? body.answers.slice(0, 200) : [])) {
+    const id = typeof a === 'string' ? a : (a && a.id);
+    if (typeof id !== 'string' || seen.has(id)) continue;
+    const q = qmap.get(id);
+    if (!q) continue;
+    seen.add(id);
+    const c = Number.isInteger(a && a.c) ? a.c : -1;
+    if (!(c >= 0 && c <= 3)) { rows.push({ id, c: -1, correct: q.correct, ok: false, topic: q.topic }); continue; }
+    rows.push({ id, c, correct: q.correct, ok: c === q.correct, topic: q.topic });
+  }
+  if (!rows.length) return { st: 400, err: 'answers' };
+  const right = rows.filter(r => r.ok).length;
+  const topics = {};
+  for (const r of rows) {
+    const t = topics[r.topic] || (topics[r.topic] = { ok: 0, total: 0 });
+    t.total += 1;
+    if (r.ok) t.ok += 1;
+  }
+  const pct = Math.round(right * 100 / rows.length);
+  const rec = {
+    id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    at: Date.now(), name, examId: mode === 'practice' ? 'practice' : examId, mode,
+    ms, right, total: rows.length, pct,
+    pass: mode === 'exam' ? pct >= (exam.pass || 80) : false,
+    topics, answers: rows.map(r => ({ id: r.id, c: r.c, ok: r.ok }))
+  };
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.appendFileSync(ATTEMPT_FILE, JSON.stringify(rec) + '\n', 'utf8');
+  } catch (e) {
+    return { st: 500, err: 'store' };
+  }
+  return { st: 200, rec };
+}
+
+function aggregateStats(rows) {
+  const bank = loadBank();
+  const qmap = new Map(((bank && bank.questions) || []).map(q => [q.id, q]));
+  const examLabel = e => (bank && (bank.exams || []).find(x => x.id === e)) ? bank.exams.find(x => x.id === e).title : (e === 'practice' ? 'Luyện tập' : e);
+  const out = {
+    attempts: rows.length, learners: 0, passRate: 0, avg: 0,
+    byExam: [], byTopic: [], byItem: [], byLearner: []
+  };
+  const ex = {}, tp = {}, it = {}, ln = {};
+  let sum = 0, passed = 0, examN = 0;
+  for (const a of rows) {
+    const isExam = a.mode !== 'practice';
+    if (isExam) {
+      sum += a.pct;
+      examN += 1;
+      if (a.pass) passed += 1;
+    }
+    const e = ex[a.examId] || (ex[a.examId] = { examId: a.examId, title: examLabel(a.examId), n: 0, sum: 0, passed: 0 });
+    e.n += 1; e.sum += a.pct; if (a.pass) e.passed += 1;
+    const l = ln[a.name] || (ln[a.name] = { name: a.name, n: 0, best: 0, last: 0, sum: 0 });
+    l.n += 1; l.sum += a.pct; l.last = Math.max(l.last, a.at);
+    if (isExam) l.best = Math.max(l.best, a.pct);
+    for (const t of Object.keys(a.topics || {})) {
+      const v = a.topics[t];
+      const o = tp[t] || (tp[t] = { topic: t, ok: 0, total: 0 });
+      o.ok += v.ok; o.total += v.total;
+    }
+    for (const r of (a.answers || [])) {
+      const o = it[r.id] || (it[r.id] = { id: r.id, ok: 0, total: 0 });
+      o.total += 1; if (r.ok) o.ok += 1;
+    }
+  }
+  out.learners = Object.keys(ln).length;
+  out.avg = examN ? Math.round(sum / examN) : 0;
+  out.passRate = examN ? Math.round(passed * 100 / examN) : 0;
+  out.examCount = examN;
+  out.byExam = Object.values(ex).map(e => ({ examId: e.examId, title: e.title, n: e.n, avg: Math.round(e.sum / e.n), passRate: Math.round(e.passed * 100 / e.n) })).sort((a, b) => b.n - a.n);
+  const topicName = slug => {
+    const t = bank && (bank.topics || []).find(x => x.slug === slug);
+    return t ? t.name : slug;
+  };
+  out.byTopic = Object.values(tp).map(t => ({ topic: t.topic, name: topicName(t.topic), ok: t.ok, total: t.total, pct: Math.round(t.ok * 100 / t.total) })).sort((a, b) => a.pct - b.pct);
+  out.byItem = Object.values(it).map(o => {
+    const q = qmap.get(o.id);
+    return { id: o.id, q: q ? q.q : o.id, src: q ? q.src : '', ok: o.ok, total: o.total, pct: Math.round(o.ok * 100 / o.total), misses: o.total - o.ok };
+  }).filter(o => o.total >= 3).sort((a, b) => a.pct - b.pct || b.total - a.total).slice(0, 20);
+  out.byLearner = Object.values(ln).map(l => ({ name: l.name, n: l.n, best: l.best, avg: Math.round(l.sum / l.n), last: l.last })).sort((a, b) => b.best - a.best || b.n - a.n);
+  return out;
+}
+
+function csvCell(v) {
+  const s = String(v == null ? '' : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
 /* ----------------------------------------------------------------- routes */
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -324,6 +529,47 @@ const server = http.createServer((req, res) => {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(buf);
       });
+      return;
+    }
+    if (u.pathname === '/learn' || u.pathname === '/learn.html') {
+      serveStatic(res, LEARN, 'text/html; charset=utf-8');
+      return;
+    }
+    if (u.pathname === '/dashboard' || u.pathname === '/dashboard.html') {
+      serveStatic(res, DASH, 'text/html; charset=utf-8');
+      return;
+    }
+    if (u.pathname === '/bank.json') {
+      serveStatic(res, BANK_FILE, 'application/json; charset=utf-8');
+      return;
+    }
+    if (u.pathname === '/api/attempts') {
+      const exam = q.get('exam') || '';
+      const limit = Number(q.get('limit')) || 500;
+      let rows = readAttempts(limit);
+      if (exam) rows = rows.filter(a => a.examId === exam);
+      send(res, 200, { ok: true, attempts: rows.map(a => ({
+        id: a.id, at: a.at, name: a.name, examId: a.examId, mode: a.mode,
+        ms: a.ms, right: a.right, total: a.total, pct: a.pct, pass: a.pass
+      })) });
+      return;
+    }
+    if (u.pathname === '/api/stats') {
+      const exam = q.get('exam') || '';
+      let rows = readAttempts(Number(q.get('limit')) || 2000);
+      if (exam) rows = rows.filter(a => a.examId === exam);
+      send(res, 200, Object.assign({ ok: true }, aggregateStats(rows)));
+      return;
+    }
+    if (u.pathname === '/api/attempts.csv') {
+      const rows = readAttempts(5000);
+      const head = ['Thoi gian', 'Ten', 'De', 'Che do', 'Diem', 'Dat', 'Dung', 'Tong', 'Giay'];
+      const lines = [head.join(',')];
+      for (const a of rows) {
+        lines.push([new Date(a.at).toISOString(), a.name, a.examId, a.mode, a.pct, a.pass ? 'dat' : 'khong', a.right, a.total, Math.round((a.ms || 0) / 1000)].map(csvCell).join(','));
+      }
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="mit-attempts.csv"' });
+      res.end('\ufeff' + lines.join('\r\n'));
       return;
     }
     if (u.pathname === '/favicon.ico') { res.writeHead(204); res.end(); return; }
@@ -344,7 +590,17 @@ const server = http.createServer((req, res) => {
       const role = g ? roleOf(g, q.get('token')) : null;
       if (!g || !role) { send(res, 404, { ok: false, err: 'session' }); return; }
       touch(g);
-      if (u.pathname === '/api/state') { send(res, 200, stateFor(g, role, q.get('token'))); return; }
+      if (u.pathname === '/api/state') {
+        // Long poll: ?v=<last ver>&wait=<ms> parks until the state moves.
+        const wait = Math.max(0, Math.min(30000, Number(q.get('wait')) || 0));
+        const v = Number(q.get('v'));
+        if (wait >= 250 && Number.isFinite(v) && (g.ver || 0) === v) {
+          park(g, res, role, q.get('token'), wait);
+          return;
+        }
+        send(res, 200, stateFor(g, role, q.get('token')));
+        return;
+      }
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
@@ -374,6 +630,16 @@ const server = http.createServer((req, res) => {
   if (req.method === 'POST') {
     readBody(req, (err, b) => {
       if (err) { send(res, 400, { ok: false, err: 'json' }); return; }
+
+      if (u.pathname === '/api/attempt') {
+        const r = gradeAttempt(b);
+        if (r.st !== 200) { send(res, r.st, { ok: false, err: r.err }); return; }
+        send(res, 200, {
+          ok: true, id: r.rec.id, score: r.rec.right, total: r.rec.total,
+          pct: r.rec.pct, pass: r.rec.pass, topics: r.rec.topics
+        });
+        return;
+      }
 
       if (u.pathname === '/api/host/new') {
         try {
@@ -455,6 +721,8 @@ setInterval(() => {
       clearTimeout(g.timer);
       games.delete(pin);
       conns.delete(pin);
+      const h = held.get(pin);
+      if (h) { for (const f of [...h]) { try { f(); } catch (_) {} } held.delete(pin); }
     }
   }
 }, 5 * 60 * 1000);

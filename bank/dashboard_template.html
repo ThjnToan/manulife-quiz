@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bảng điều khiển lớp MIT</title>
+<meta name="theme-color" content="#282B3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23282B3E'/%3E%3Cpath d='M8 22V10h3v12zm6 0V10h3l4 7v-7h3v12h-3l-4-7v7z' fill='%23fff'/%3E%3C/svg%3E">
+<style>/*FONTS*/
+:root{--green:#00A758;--blue:#0000C1;--navy:#282B3E;--coral:#EC6453;--ink:#1B1D28;--muted:#5B6070;--line:#E3E5EA;--soft:#F5F6F8;--tint:#EEF7F2}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Manulife JH Sans','Segoe UI',Roboto,Arial,sans-serif;background:var(--soft);color:var(--ink);-webkit-text-size-adjust:100%}
+button,select{font-family:inherit}
+.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 16px}
+.mlogo{height:18px;width:auto}
+.top .nm{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.top .sp{flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:9px 12px;font-size:13px;font-weight:700;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:25px;margin:4px 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi b{display:block;font-size:28px;line-height:1.1}
+.kpi span{font-size:12px;color:var(--muted);font-weight:600}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar select{border:1px solid var(--line);background:#fff;border-radius:6px;padding:8px 10px;font-size:13px;font-weight:600;color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
+.panel h2{font-size:14px;margin:0 0 12px;letter-spacing:.02em}
+.kv{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.kv:last-child{border-bottom:0}
+.kv .bar{width:110px;height:6px;background:var(--soft);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.kv .bar i{display:block;height:100%;background:var(--green)}
+.kv .bar.low i{background:var(--coral)}
+.kv .bar.mid i{background:#D6A400}
+.kv b{min-width:42px;text-align:right;font-size:14px}
+.miss{font-size:13px;line-height:1.45;padding:9px 0;border-bottom:1px solid var(--line)}
+.miss:last-child{border-bottom:0}
+.miss .src{font-size:11px;color:var(--muted);margin-top:4px}
+.miss .rate{float:right;font-weight:700;color:var(--coral);margin-left:8px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;padding:10px 12px;background:var(--soft);border-bottom:1px solid var(--line)}
+td{padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px}
+tr:last-child td{border-bottom:0}
+td.n{font-weight:700}
+.tag{font-size:11px;font-weight:700;padding:3px 7px;border-radius:4px;white-space:nowrap}
+.tag.ok{background:var(--tint);color:#00733C}
+.tag.no{background:#FDEEEC;color:#A33325}
+.empty{padding:24px;text-align:center;color:var(--muted);font-size:13px}
+.foot{color:var(--muted);font-size:12px;margin-top:18px;line-height:1.6}
+@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.top .nm{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <!--LOGO-->
+  <span class="nm">MIT · Bảng điều khiển</span>
+  <span class="sp"></span>
+  <a class="btn" href="/learn">Mở trang học viên</a>
+  <button class="btn pri" id="refresh" type="button">Làm mới</button>
+</header>
+<main>
+  <h1>Kết quả lớp MIT</h1>
+  <p class="sub">Dữ liệu ghi khi học viên nộp bài trên máy chủ này. Học viên làm ngoại tuyến sẽ không xuất hiện.</p>
+  <div class="kpis" id="kpis"></div>
+  <div class="toolbar">
+    <label for="exam" class="sr" style="position:absolute;left:-9999px">Lọc đề</label>
+    <select id="exam"><option value="">Tất cả đề</option></select>
+    <a class="btn" href="/api/attempts.csv">Xuất CSV</a>
+    <span class="sub" id="stamp" style="margin:0"></span>
+  </div>
+  <div class="grid">
+    <div class="panel"><h2>Điểm theo chủ đề</h2><div id="topics"></div></div>
+    <div class="panel"><h2>Câu hỏi khó nhất</h2><div id="items"></div></div>
+  </div>
+  <div class="grid">
+    <div class="panel"><h2>Học viên</h2><div id="learners"></div></div>
+    <div class="panel"><h2>Theo đề</h2><div id="exams"></div></div>
+  </div>
+  <h2 style="font-size:14px;margin:18px 0 8px">Lượt làm gần đây</h2>
+  <div style="overflow-x:auto"><table id="tbl"><thead><tr><th>Thời gian</th><th>Tên</th><th>Đề</th><th>Đúng</th><th>Điểm</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="foot">Mốc đạt tính theo từng đề (hiện là 80%). Bảng chỉ đọc, không sửa được điểm.</div>
+</main>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = ts => new Date(ts).toLocaleString('vi-VN', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const examName = e => ({b1:'Đề Buổi 1',b2:'Đề Buổi 2',b3:'Đề Buổi 3',all:'Đề tổng hợp',practice:'Luyện tập'}[e] || e);
+
+async function load() {
+  const exam = $('#exam').value;
+  const qs = exam ? '?exam=' + encodeURIComponent(exam) : '';
+  const [s, a] = await Promise.all([
+    fetch('/api/stats' + qs).then(r => r.json()),
+    fetch('/api/attempts' + qs + (qs ? '&' : '?') + 'limit=100').then(r => r.json())
+  ]);
+  if (!s.ok) { $('#kpis').innerHTML = '<div class="empty">Chưa đọc được dữ liệu.</div>'; return; }
+  if (!exam) {
+    const sel = $('#exam');
+    s.byExam.forEach(e => {
+      if (![...sel.options].some(o => o.value === e.examId)) {
+        const o = document.createElement('option');
+        o.value = e.examId; o.textContent = e.title; sel.appendChild(o);
+      }
+    });
+  }
+  $('#kpis').innerHTML = [
+    ['Lượt làm', s.attempts], ['Học viên', s.learners],
+    ['Điểm trung bình', s.attempts ? s.avg + '%' : '–'],
+    ['Tỉ lệ đạt', s.attempts ? s.passRate + '%' : '–']
+  ].map(([k, v]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
+  $('#topics').innerHTML = s.byTopic.length ? s.byTopic.map(t => {
+    const cls = t.pct >= 80 ? '' : (t.pct >= 50 ? 'mid' : 'low');
+    return `<div class="kv"><span>${esc(t.name)}<br><span style="color:var(--muted);font-size:11px">${t.ok}/${t.total} câu đúng</span></span>
+      <span class="bar ${cls}"><i style="width:${Math.max(3, t.pct)}%"></i></span><b>${t.pct}%</b></div>`;
+  }).join('') : '<div class="empty">Chưa có lượt làm.</div>';
+  $('#items').innerHTML = s.byItem.length ? s.byItem.slice(0, 12).map(i => `
+    <div class="miss"><span class="rate">${100 - i.pct}% sai</span>${esc(i.q)}<div class="src">${esc(i.src)} · ${i.total} lượt</div></div>`).join('') :
+    '<div class="empty">Cần ít nhất 3 lượt trả lời cho một câu để xếp hạng.</div>';
+  $('#learners').innerHTML = s.byLearner.length ? s.byLearner.slice(0, 12).map(l => `
+    <div class="kv"><span>${esc(l.name)}<br><span style="color:var(--muted);font-size:11px">${l.n} lượt · TB ${l.avg}%</span></span><b>${l.best}%</b></div>`).join('') :
+    '<div class="empty">Chưa có học viên.</div>';
+  $('#exams').innerHTML = s.byExam.length ? s.byExam.map(e => `
+    <div class="kv"><span>${esc(e.title)}<br><span style="color:var(--muted);font-size:11px">${e.n} lượt · đạt ${e.passRate}%</span></span><b>${e.avg}%</b></div>`).join('') :
+    '<div class="empty">Chưa có lượt thi.</div>';
+  const tb = $('#tbl tbody');
+  tb.innerHTML = a.attempts.length ? a.attempts.map(x => `
+    <tr><td>${fmt(x.at)}</td><td class="n">${esc(x.name)}</td><td>${esc(examName(x.examId))}</td>
+    <td>${x.right}/${x.total}</td><td class="n">${x.pct}%</td>
+    <td><span class="tag ${x.pass ? 'ok' : 'no'}">${x.pass ? 'Đạt' : 'Chưa'}</span></td></tr>`).join('') :
+    '<tr><td colspan="6" class="empty">Chưa có lượt làm nào.</td></tr>';
+  $('#stamp').textContent = 'Cập nhật ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit',minute:'2-digit'});
+}
+$('#refresh').onclick = load;
+$('#exam').onchange = load;
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>

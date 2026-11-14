@@ -1,0 +1,222 @@
+'use strict';
+/* test_learn.cjs — end-to-end checks for the MIT learning platform.
+ * Run: node test_learn.cjs
+ * Covers: page + bank delivery, home, exam start, resume after reload, submit,
+ * result review, practice feedback, bank search, mobile overflow, server grading.
+ */
+const path = require('path');
+const fs = require('fs');
+const http = require('http');
+const { spawn } = require('child_process');
+const puppeteer = require('puppeteer-core');
+
+const PORT = 8013;
+const BASE = 'http://127.0.0.1:' + PORT;
+const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const SHOTS = path.join(__dirname, 'shots');
+const BANK = JSON.parse(fs.readFileSync(path.join(__dirname, 'bank.json'), 'utf8'));
+const B1 = BANK.questions.filter(q => q.bai === 1);
+const byText = new Map(BANK.questions.map(q => [q.q, q]));
+
+const results = [];
+let fail = 0;
+function ok(name, cond, detail) {
+  results.push((cond ? 'PASS' : 'FAIL') + '  ' + name + (cond ? '' : '  -> ' + JSON.stringify(detail)));
+  if (!cond) fail++;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function get(url) {
+  return new Promise((resolve, reject) => {
+    http.get(url, res => {
+      let b = '';
+      res.on('data', d => b += d);
+      res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], body: b }));
+    }).on('error', reject);
+  });
+}
+function post(url, obj) {
+  return new Promise((resolve, reject) => {
+    const body = JSON.stringify(obj);
+    const u = new URL(url);
+    const req = http.request({ hostname: u.hostname, port: u.port, path: u.pathname + u.search, method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } }, res => {
+      let b = '';
+      res.on('data', d => b += d);
+      res.on('end', () => resolve({ status: res.statusCode, body: b }));
+    });
+    req.on('error', reject);
+    req.end(body);
+  });
+}
+async function waitHealth(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    try { const r = await get(BASE + '/api/health'); if (r.status === 200) return true; } catch (e) {}
+    await sleep(200);
+  }
+  throw new Error('server did not come up');
+}
+function watch(page, tag, errs) {
+  page.on('pageerror', e => errs.push(tag + ' pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errs.push(tag + ' console: ' + m.text()); });
+}
+const qtext = page => page.$eval('.qtext', el => el.textContent.trim());
+async function clickOpt(page, i) {
+  const b = (await page.$$('#opts .opt'))[i];
+  if (!b) throw new Error('option ' + i + ' missing');
+  await b.click();
+}
+async function overflow(page) {
+  return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+}
+
+(async () => {
+  if (!fs.existsSync(SHOTS)) fs.mkdirSync(SHOTS);
+  const srv = spawn(process.execPath, ['server.js'], {
+    cwd: __dirname, env: Object.assign({}, process.env, { QUIZ_PORT: String(PORT), QUIZ_BANK: path.join(__dirname, 'bank.json') }), stdio: 'ignore'
+  });
+  let browser = null;
+  const errs = [];
+  try {
+    await waitHealth(15000);
+
+    const pageRes = await get(BASE + '/learn');
+    ok('GET /learn 200', pageRes.status === 200 && /text\/html/.test(pageRes.type), pageRes.status);
+    ok('learn page has app title', pageRes.body.includes('MIT · Luyện thi'));
+    ok('learn page has embedded bank', pageRes.body.includes('const BANK = {'));
+    ok('no external script or link', !/(src|href)="https?:\/\//.test(pageRes.body));
+    ok('brand font embedded', pageRes.body.includes("@font-face") && pageRes.body.includes("font-family:'Manulife JH Sans'"));
+    ok('logo inline', pageRes.body.includes('aria-label="Manulife"'));
+    ok('no em-dash', !pageRes.body.includes('\u2014'));
+    const bankRes = await get(BASE + '/bank.json');
+    ok('GET /bank.json 200', bankRes.status === 200 && JSON.parse(bankRes.body).questions.length === BANK.questions.length, bankRes.status);
+
+    const direct = await post(BASE + '/api/attempt', {
+      name: 'Kiểm thử', examId: 'b1', mode: 'exam', ms: 60000,
+      answers: B1.slice(0, 4).map((q, i) => ({ id: q.id, c: i === 0 ? q.correct : (q.correct + 1) % 4 }))
+    });
+    const dj = JSON.parse(direct.body);
+    ok('POST /api/attempt grades', direct.status === 200 && dj.ok && dj.total === 4 && dj.score === 1, direct.body.slice(0, 200));
+
+    browser = await puppeteer.launch({
+      executablePath: CHROME, headless: true, protocolTimeout: 45000,
+      args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage']
+    });
+    const page = await browser.newPage();
+    watch(page, 'learn', errs);
+    await page.setViewport({ width: 1280, height: 950 });
+    await page.goto(BASE + '/learn', { waitUntil: 'networkidle0' });
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: 'networkidle0' });
+    await page.waitForSelector('.exams .exam');
+
+    ok('home: hero count matches bank', (await page.$eval('.hero .fig b', e => e.textContent)) === String(BANK.questions.length));
+    ok('home: four exam cards', (await page.$$('.exams .exam')).length === BANK.exams.length);
+    ok('home: topic rows present', (await page.$$('.trow')).length === BANK.topics.length);
+    ok('home: no horizontal overflow 1280', (await overflow(page)) <= 1);
+    await page.screenshot({ path: path.join(SHOTS, 'learn_home.png'), fullPage: true });
+
+    await page.goto(BASE + '/learn#/thi/b1', { waitUntil: 'networkidle0' });
+    await page.waitForSelector('#enm');
+    await page.type('#enm', 'Nguyễn Thiện Toàn');
+    await page.click('#start');
+    await page.waitForSelector('.exambar');
+    ok('exam: starts on first question', (await page.$eval('#pos', e => e.textContent)).startsWith('Câu 1/'));
+    ok('exam: clock shows time', /^\d\d:\d\d$/.test(await page.$eval('#clk', e => e.textContent)));
+    const answered = 5;
+    for (let i = 0; i < answered; i++) {
+      const text = await qtext(page);
+      const q = byText.get(text);
+      ok('exam: question ' + (i + 1) + ' found in bank', !!q, text.slice(0, 60));
+      await clickOpt(page, q ? q.correct : 0);
+      ok('exam: pick marked', (await page.$eval('#opts .opt[aria-pressed="true"]', e => e.dataset.i)) === String(q ? q.correct : 0));
+      if (i < answered - 1) await page.click('#next');
+      await sleep(60);
+    }
+    ok('exam: progress bar advanced', await page.$eval('#pbar', e => parseFloat(e.style.width) > 15));
+    await page.screenshot({ path: path.join(SHOTS, 'learn_exam.png'), fullPage: true });
+
+    await page.reload({ waitUntil: 'networkidle0' });
+    await page.waitForSelector('.exambar');
+    ok('exam: resumes after reload', (await page.$eval('#pos', e => e.textContent)) === 'Câu 5/' + BANK.exams.find(e => e.id === 'b1').actual);
+    ok('exam: resumed pick kept', await page.$eval('#opts .opt[aria-pressed="true"]', e => !!e));
+
+    await page.click('#submit');
+    await page.waitForSelector('#yes');
+    await page.click('#yes');
+    await page.waitForSelector('.scorecard');
+    await sleep(400);
+    const pct = Number(await page.$eval('.scorecard .big', e => e.textContent.replace(/[^0-9]/g, '')));
+    const total = BANK.exams.find(e => e.id === 'b1').actual;
+    ok('result: score matches five correct', pct === Math.round(answered * 100 / total), { pct, total });
+    ok('result: verdict shown', /Đạt yêu cầu|Chưa đạt/.test(await page.$eval('.scorecard h2', e => e.textContent)));
+    ok('result: review rows', (await page.$$('.rv')).length === total);
+    ok('result: redo wrong offered', !!(await page.$('#redo')));
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('mit.attempts.v1') || '[]'));
+    ok('result: attempt stored locally', stored.length === 1 && stored[0].right === answered, stored.length);
+    await page.screenshot({ path: path.join(SHOTS, 'learn_result.png'), fullPage: true });
+
+    let synced = null;
+    for (let i = 0; i < 15 && !synced; i++) {
+      const r = await get(BASE + '/api/attempts?limit=10');
+      const j = JSON.parse(r.body);
+      synced = j.attempts.find(a => a.name === 'Nguyễn Thiện Toàn' && a.examId === 'b1');
+      if (!synced) await sleep(250);
+    }
+    ok('server: attempt synced', !!synced && synced.right === answered, synced);
+
+    await page.goto(BASE + '/learn#/luyen/rui-ro', { waitUntil: 'networkidle0' });
+    await page.waitForSelector('.qtext');
+    const firstQ = byText.get(await qtext(page));
+    const wrongIdx = (firstQ.correct + 1) % 4;
+    await clickOpt(page, wrongIdx);
+    await page.waitForSelector('.feedback');
+    ok('practice: wrong feedback shown', (await page.$eval('.feedback h3', e => e.textContent)) === 'Chưa đúng');
+    ok('practice: explanation shown', (await page.$eval('.feedback p', e => e.textContent.length)) > 20);
+    ok('practice: correct option marked', (await page.$$('.opt.ok')).length === 1);
+    await page.click('#next');
+    ok('practice: advances', (await page.$eval('.pbar2', e => e.textContent)).includes('2/'));
+    await page.screenshot({ path: path.join(SHOTS, 'learn_practice.png'), fullPage: true });
+
+    await page.goto(BASE + '/learn#/tra-cuu', { waitUntil: 'networkidle0' });
+    await page.waitForSelector('.qbank details');
+    const all = (await page.$$('.qbank details')).length;
+    await page.type('#term', 'nguyên tắc');
+    await sleep(200);
+    const filtered = (await page.$$('.qbank details')).length;
+    ok('bank: search narrows list', filtered > 0 && filtered < all, { all, filtered });
+    await page.$eval('#term', e => { e.value = ''; e.dispatchEvent(new Event('input', {bubbles: true})); });
+    await sleep(150);
+    await page.click('.fbtn[data-b="2"]');
+    await sleep(200);
+    const b2 = (await page.$$('.qbank details')).length;
+    ok('bank: buổi filter works', b2 > 0 && b2 < all, { all, b2 });
+
+    await page.goto(BASE + '/learn', { waitUntil: 'networkidle0' });
+    await page.setViewport({ width: 360, height: 740, deviceScaleFactor: 2 });
+    await page.reload({ waitUntil: 'networkidle0' });
+    ok('mobile: home no overflow at 360', (await overflow(page)) <= 1, await overflow(page));
+    await page.screenshot({ path: path.join(SHOTS, 'learn_home_360.png'), fullPage: true });
+    await page.goto(BASE + '/learn#/thi/b2', { waitUntil: 'networkidle0' });
+    ok('mobile: intro no overflow at 360', (await overflow(page)) <= 1, await overflow(page));
+    await page.click('#start');
+    await page.waitForSelector('.exambar');
+    ok('mobile: runner no overflow at 360', (await overflow(page)) <= 1, await overflow(page));
+    await page.screenshot({ path: path.join(SHOTS, 'learn_exam_360.png'), fullPage: true });
+
+    const stats = JSON.parse((await get(BASE + '/api/stats')).body);
+    ok('stats: attempts counted', stats.ok && stats.attempts >= 2, stats.attempts);
+    ok('stats: topic breakdown present', Array.isArray(stats.byTopic) && stats.byTopic.length > 0);
+    ok('stats: item analysis present', Array.isArray(stats.byItem));
+
+    ok('no page or console errors', errs.length === 0, errs.slice(0, 4));
+  } catch (e) {
+    ok('fatal', false, e.message);
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    srv.kill();
+  }
+  console.log(results.join('\n'));
+  console.log('\n' + (fail ? 'FAILED ' + fail : 'ALL PASS') + '  (' + results.length + ' checks)');
+  process.exit(fail ? 1 : 0);
+})();

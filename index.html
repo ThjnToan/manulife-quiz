@@ -303,7 +303,10 @@ var DICT = {
     finalTitle: 'KẾT QUẢ CUỐI CÙNG',
     netOff: 'Mất kết nối, đang thử lại...', noPlayers: 'Chưa có ai vào phòng',
     emptyBoard: 'Chưa có điểm', loading: 'Đang tải...', joinLink: 'Link tham gia',
-    waitAnswer: 'Đang chờ trả lời...'
+    waitAnswer: 'Đang chờ trả lời...',
+    lanPill: 'CÙNG WI-FI: NHANH HƠN', lanLink: 'Link cùng mạng',
+    lanAlt: 'Mã QR tham gia cùng mạng',
+    lanHint: 'Mọi người dùng chung Wi-Fi với máy tính này thì quét mã QR này: phản hồi gần như tức thì.'
   },
   en: {
     tag: 'Interactive quiz',
@@ -339,7 +342,10 @@ var DICT = {
     finalTitle: 'FINAL RESULTS',
     netOff: 'Connection lost, retrying...', noPlayers: 'No players yet',
     emptyBoard: 'No scores yet', loading: 'Loading...', joinLink: 'Join link',
-    waitAnswer: 'Waiting for your answer...'
+    waitAnswer: 'Waiting for your answer...',
+    lanPill: 'SAME WI-FI: FASTER', lanLink: 'Local link',
+    lanAlt: 'Local join QR code',
+    lanHint: 'Everyone on the same Wi-Fi as this computer should scan this QR instead: near-instant responses.'
   }
 };
 var lang = 'vi';
@@ -368,7 +374,7 @@ function saveSess() {
 }
 var pendingPin = (!sess && pinParam) ? pinParam : '';
 
-var S = null, es = null, pollT = null, lastKey = '', skew = 0, netFail = 0;
+var S = null, es = null, lastKey = '', skew = 0, netFail = 0;
 var localPick = -1, localQ = -1, lastBeep = 0, prevPhase = '';
 
 function apply(s) {
@@ -388,36 +394,50 @@ function apply(s) {
 }
 function dropSession(msg) {
   if (es) { try { es.close(); } catch (e) {} es = null; }
-  if (pollT) { clearInterval(pollT); pollT = null; }
   sess = null; saveSess();
   S = null; lastKey = '';
   render();
   if (msg) toast(msg);
 }
+/* Realtime transport: SSE first (instant whenever the path really streams),
+ * plus parallel long polls that the server parks until the state changes.
+ * The long polls are what keeps the session responsive behind a buffering proxy
+ * (a cloud tunnel, a captive portal) where SSE bodies never arrive: an update
+ * lands in one round trip instead of waiting out a blind 3s poll window. */
+var LP_CLIENTS = 2, lpDelay = 0;
 function connect() {
   if (!sess) return;
   if (es) { try { es.close(); } catch (e) {} es = null; }
-  if (pollT) clearInterval(pollT);
+  lpDelay = 0;
   try {
     es = new EventSource('/api/stream?pin=' + sess.pin + '&token=' + sess.token);
     es.onmessage = function (e) { try { apply(JSON.parse(e.data)); } catch (err) {} };
     es.onerror = function () {};
   } catch (e) {}
-  pollT = setInterval(poll, 3000);
-  poll();
+  for (var i = 0; i < LP_CLIENTS; i++) lpOnce();
 }
-function poll() {
+function lpOnce() {
   if (!sess) return;
-  fetch('/api/state?pin=' + sess.pin + '&token=' + sess.token)
+  var v = (S && typeof S.ver === 'number') ? S.ver : -1;
+  fetch('/api/state?pin=' + sess.pin + '&token=' + sess.token + '&v=' + v + '&wait=20000', { cache: 'no-store' })
     .then(function (r) {
       if (r.status === 404 || r.status === 401) { dropSession(t('errSession')); return null; }
       if (!r.ok) throw new Error('http');
       return r.json();
     })
-    .then(function (j) { if (j) apply(j); })
+    .then(function (j) {
+      if (!j) return;
+      lpDelay = 0;
+      apply(j);
+    })
     .catch(function () {
       netFail += 1;
+      lpDelay = Math.min(3000, lpDelay ? lpDelay * 2 : 500);
       if (netFail >= 2) { var n = $('#net'); if (n) { n.textContent = t('netOff'); n.style.display = 'block'; } }
+    })
+    .then(function () {
+      if (!sess) return;
+      if (lpDelay) setTimeout(lpOnce, lpDelay); else lpOnce();
     });
 }
 function api(path, body) {
@@ -548,6 +568,22 @@ function viewHost(s) {
       return '<span class="chipName">' + esc(n) + '</span>';
     }).join('');
     var joinUrl = location.origin + '/?pin=' + s.pin;
+    /* Same-Wi-Fi join links: the server hands out its LAN addresses, so the
+     * room can skip whatever slow path the host page was opened through. */
+    var lanList = (s.lan || []).filter(function (u) {
+      return u.indexOf('//' + location.hostname + ':') !== 0;
+    });
+    var lanCard = '';
+    if (lanList.length) {
+      var lanUrl = lanList[0] + '/?pin=' + s.pin;
+      lanCard =
+      '<div class="card center" id="lanCard">' +
+        '<span class="pill">' + esc(t('lanPill')) + '</span>' +
+        '<div class="qrBox"><img src="/api/qr?data=' + encodeURIComponent(lanUrl) + '" width="170" height="170" alt="' + esc(t('lanAlt')) + '"></div>' +
+        '<p class="cap">' + esc(t('lanLink')) + ': ' + esc(lanUrl) + '</p>' +
+        '<p class="hint">' + esc(t('lanHint')) + '</p>' +
+      '</div>';
+    }
     return '' +
     '<div class="hero">' +
       '<div class="eyebrow">' + esc(t('lobbyEyebrow')) + '</div>' +

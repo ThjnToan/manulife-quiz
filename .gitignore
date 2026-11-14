@@ -2,3 +2,12 @@ node_modules/
 shots/
 _probe*.cjs
 *.log
+
+# internal content: derived from Manulife training decks, never publish
+data/
+bank/src/
+bank/scratch/
+bank.json
+bank/build_report.json
+learn.html
+dashboard.html

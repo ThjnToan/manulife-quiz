@@ -1,67 +1,91 @@
-# Manulife Quiz (Trắc nghiệm tương tác)
+# Manulife Training Suite
 
-Self-hosted, Kahoot-style quiz with Manulife branding, built for Toàn's training
-classes. No subscription, no per-player limits, no third party holding the
-questions. Everything runs from this folder.
+Two surfaces on one local server, built for Toàn's MIT classes at VP Đà Nẵng:
 
-## What it does
-- Host screen (laptop, projected): 4-digit PIN + QR code, live player list,
-  big question, countdown, answer counts on reveal, leaderboard, final podium.
-- Player screens (their phones): join with PIN, 4 coloured answer buttons,
-  speed scoring (600 to 1000 points plus a streak bonus), own result and rank.
-- VI/EN toggle on every screen (`?lang=vi|en`, remembers the choice).
-- Manulife Visual System styling: white surfaces, 1px borders, flat 6px buttons,
-  navy hero blocks, brand colours for the answers, real Manulife logo, embedded
-  Manulife JH Sans.
+1. **Live quiz** (`/`): the Kahoot-style class session with PIN, QR, players,
+   countdown, leaderboard, podium.
+2. **MIT self-study** (`/learn`): 164 questions from the three MIT decks,
+   mock exams, topic practice, review with explanations, progress.
+3. **Trainer dashboard** (`/dashboard`): class results, per-topic averages,
+   hardest questions, learner bests, CSV export.
+
+Everything runs from this folder. No subscription, no per-player limit, no
+third party holding the content.
 
 ## Run it
+
 ```powershell
 powershell -File "C:\Users\Laptop K1\Documents\ManulifeQuiz\_serve_quiz.ps1"
 ```
+
 1. It starts `node server.js` on :8002 and a cloudflared quick tunnel.
 2. Read the tunnel URL it prints (also in `%TEMP%\cf_tunnel8002.err`).
-3. You open that URL, press "Tạo phiên mới", show the PIN + QR to the room.
-4. Players open the same URL (or scan the QR) and type their name.
+3. Live quiz: open the URL and press "Tạo phiên mới", show the PIN + QR.
+4. Self-study: open `<URL>/learn` on a phone, enter a name, pick an exam.
+5. Trainer: open `<URL>/dashboard` after the class.
 
-Same Wi-Fi alternative (no tunnel): `http://<your-pc-ip>:8002` for everyone.
+Same Wi-Fi alternative (no tunnel, much faster): `http://<pc-ip>:8002/learn`
+for the class, `http://<pc-ip>:8002/` for the live quiz. Tell the room to use
+the same Wi-Fi.
+
 Stop: close the `node` process and `taskkill /IM cloudflared.exe /F` (only the
 one targeting 8002; the dash tunnel on 8873 must stay).
 
-## Your questions
-Edit `questions.json`, then start a new session (the server reads it when a
-session is created, so refresh the host page after editing):
+## The learning platform
 
-```json
-{
-  "q": "Câu hỏi bằng tiếng Việt",
-  "qEn": "Question in English (optional)",
-  "a": ["lựa chọn 1", "lựa chọn 2", "lựa chọn 3", "lựa chọn 4"],
-  "aEn": ["option 1", "option 2", "option 3", "option 4 (optional, all 4)"],
-  "correct": 0,
-  "time": 20
-}
-```
-`correct` is the index 0 to 3. `time` is optional seconds for that one question
-(overrides the host's per-session setting). The 8 questions currently in there
-are a working sample (Manulife general knowledge plus one funnel question from
-your own material). Replace them with your class content.
+- **Question bank:** 164 items, 57 for Buổi 1, 52 for Buổi 2, 55 for Buổi 3,
+  across 14 topics. Every item has four options, one correct answer, an
+  explanation and a slide reference (`Buổi 2 · slide 43`).
+- **Mock exams:** Đề Buổi 1/2/3 (25 câu, 20 phút) and Đề tổng hợp (40 câu,
+  35 phút). Pass mark 80%, configurable. Each attempt draws a fresh random
+  subset by topic; retakes are different.
+- **Practice:** 10-question rounds by topic, instant feedback with the
+  explanation and source slide. Previously missed questions resurface first.
+- **Progress:** per-topic mastery, attempt history, weak-topic bars. Stored in
+  `localStorage`; the server also records every submitted attempt so the
+  trainer dashboard can aggregate the class.
+- **Review:** after an exam, every question with your pick, the correct answer,
+  the explanation and the slide. "Làm lại câu sai" turns the misses into a
+  practice round.
+- **Bank browser:** search and filter all questions with answers, for study or
+  for preparing a class.
 
-## Files
-- `index.html` the whole UI (host + player + landing, single file, no CDN).
-- `server.js` state machine + SSE push + poll fallback + QR endpoint.
-- `questions.json` your quiz content.
-- `_verify_quiz.cjs` static checks: syntax, no external requests, brand fonts,
-  logo, font-size floors, no em-dash/emoji, DOM contract.
-- `test_quiz.cjs` end-to-end: host + 2 players through all 8 questions,
-  auto-reveal, scoring, leaderboard, podium, restart, EN toggle, the
-  answer-leak check, 320px overflow, screenshots into `shots/`.
-- `_embed_fonts.cjs` re-embeds the JH Sans subsets (idempotent).
-- `_serve_quiz.ps1` server + tunnel launcher.
+No accounts. A learner types a name; the same name on the same device keeps
+progress. Server analytics are keyed by that typed name.
+
+## Question bank workflow
+
+Source files live in `bank/src/buoi1.json`, `buoi2.json`, `buoi3.json`.
+The schema is in `bank/SCHEMA.md`.
 
 ```bash
-node _verify_quiz.cjs   # static suite
-node test_quiz.cjs      # full browser run
+python bank/build_bank.py     # validate, shuffle option order, write bank.json
+python bank/_build_learn.py   # embed the bank into learn.html; build dashboard.html
 ```
+
+`build_bank.py` fails on: missing fields, wrong option count, duplicate ids or
+options, bad slide references, em-dash, banned words, explanations under 20
+characters. It warns on near-duplicate questions and weak grounding (the
+correct answer's terms not appearing on the cited slide). Read
+`bank/build_report.json` after a build.
+
+The builder also shuffles the four options per item with a seed derived from
+the id, so authoring can keep the correct answer first without producing an
+answer-position bias.
+
+Rebuild both files after any bank edit. `learn.html` embeds the bank, so it is
+self-contained and works from `file://` as well as from the server.
+
+## Tests
+
+```bash
+node _verify_quiz.cjs   # 40 static checks: syntax, brand, typography floors, no leaks
+node test_quiz.cjs      # 41 live-quiz checks: host + 2 players, scoring, podium, EN
+node test_learn.cjs     # 47 platform checks: exam, resume, submit, review, practice, mobile
+node _audit_learn.cjs   # layout audit: overflow, tiny type, header height, dashboard
+```
+
+Current status: 40/40, 41/41, 47/47, no layout defects at 360/390/1280.
 
 Test environment note: on this machine a Chrome instance with **2 or more pages**
 wedges CDP (the first `Runtime.callFunctionOn` never returns and the suite hangs).
@@ -69,15 +93,38 @@ wedges CDP (the first `Runtime.callFunctionOn` never returns and the suite hangs
 bisect that proved it and `_probe4.cjs` the workaround proof. If a future suite
 hangs right after `page.goto` on a multi-page setup, that is why.
 
-## Brand assets
-- Logo: extracted from `Documents/ManulifeRecruitGame/_manulife_logo_source.svg`
-  (green mark, black wordmark). Header uses the standard lockup, favicon is the
-  white mark on a `#00A651` tile.
-- Fonts: subsets in `Documents/ManulifeRecruitGame/_manulife_jhsans/`, embedded
-  as base64 woff2 (weights 400/600/700). Proprietary, licensed for company
-  materials: keep it internal, do not redistribute the font files.
+## Data and publishing boundary
 
-## Scope note
-Built for Toàn's own training classes and internal sessions. The Manulife logo
-and JH Sans are the company's brand assets, so treat the output as internal
-material, not something to publish as official Manulife content.
+- `data/attempts.jsonl` holds learner names, scores and per-question answers.
+  It stays on this machine, is ignored by git, and is never served to the
+  learner page (only aggregated through `/api/stats` and `/api/attempts`).
+- **The git repo is public.** Do not commit `bank/src/`, `bank.json`,
+  `learn.html`, `dashboard.html` or `data/`: the bank is derived from internal
+  Manulife training decks and must not be published. All of them are in
+  `.gitignore`. Keep a private backup of `bank/src/`.
+- `/dashboard` and `/api/attempts` have no login. Share the LAN or tunnel URL
+  with the class only while the session is running.
+- The Manulife logo and JH Sans are company brand assets. Treat all output as
+  internal material, not official Manulife content.
+
+## Files
+
+- `index.html` live quiz UI (host + player + landing, single file, no CDN).
+- `server.js` quiz state machine + SSE/long-poll push + QR + attempt API.
+- `questions.json` live-quiz content (separate from the MIT bank).
+- `learn.html` generated self-study app, bank embedded.
+- `dashboard.html` generated trainer dashboard.
+- `bank/` schema, builder, templates, source bank, build report.
+- `_verify_quiz.cjs`, `test_quiz.cjs`, `test_learn.cjs`, `_audit_learn.cjs`.
+- `_embed_fonts.cjs` re-embeds the JH Sans subsets (idempotent).
+- `_serve_quiz.ps1` server + tunnel launcher.
+
+## Known limits
+
+- Progress is per device; there is no cross-device account.
+- The dashboard aggregates only attempts submitted to this server. A learner
+  who opens `learn.html` from a file or a different host will not appear.
+- Only 7 of 164 items are level-3 scenarios. Add more to `bank/src/` when the
+  bank is next revised.
+- The live quiz still reads `questions.json`, not the MIT bank. Wiring host
+  selection by buổi from the bank is the next integration step.

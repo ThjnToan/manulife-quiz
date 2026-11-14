@@ -5,7 +5,12 @@
   "main": "index.js",
   "scripts": {
     "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "bank": "python bank/build_bank.py",
+    "build:learn": "python bank/_build_learn.py",
+    "build": "python bank/build_bank.py && python bank/_build_learn.py",
+    "test": "node _verify_quiz.cjs && node test_quiz.cjs && node test_learn.cjs",
+    "test:learn": "node test_learn.cjs",
+    "audit": "node _audit_learn.cjs"
   },
   "keywords": [],
   "author": "",

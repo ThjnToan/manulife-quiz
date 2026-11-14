@@ -114,7 +114,7 @@ ck('DOM contract ids present', missingIds.length === 0, JSON.stringify(missingId
 
 /* 13. server.js: dependencies and long-lived SSE config */
 const reqs = [...server.matchAll(/require\('([^']+)'\)/g)].map(m => m[1]);
-const allowed = ['http', 'fs', 'path', 'crypto', 'qrcode'];
+const allowed = ['http', 'fs', 'path', 'crypto', 'qrcode', 'os'];
 const badReq = reqs.filter(r => !allowed.includes(r));
 ck('server requires only allowed modules', badReq.length === 0, JSON.stringify(badReq) + ' vs ' + JSON.stringify(reqs));
 ck('server disables requestTimeout for SSE', /server\.requestTimeout\s*=\s*0/.test(server), 'missing');

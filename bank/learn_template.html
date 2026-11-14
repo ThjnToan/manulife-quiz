@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MIT · Phòng luyện thi Manulife</title>
+<meta name="theme-color" content="#282B3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2300A758'/%3E%3Cpath d='M7 22V10l5 7 5-7v12' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M21 22V10' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>/*FONTS*/
+:root{
+  --green:#00A758; --blue:#0000C1; --navy:#282B3E; --coral:#EC6453;
+  --violet:#604584; --turq:#06C7BA;
+  --ink:#1B1D28; --muted:#5B6070; --line:#E3E5EA; --soft:#F5F6F8; --tint:#EEF7F2;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Manulife JH Sans','Segoe UI',Roboto,Arial,sans-serif;
+  background:var(--soft); color:var(--ink); font-synthesis:none;
+  -webkit-text-size-adjust:100%;
+}
+button,input{font-family:inherit}
+button{cursor:pointer}
+img,svg{vertical-align:middle}
+a{color:inherit}
+.top{
+  position:sticky; top:0; z-index:40; background:#fff; border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:12px; padding:10px 16px;
+}
+.mlogo{height:18px;width:auto;display:block}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0}
+.brand .div{width:1px;height:18px;background:var(--line)}
+.brand .nm{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.top .sp{flex:1}
+.nav{display:flex;gap:4px}
+.nav a{
+  text-decoration:none;color:var(--muted);font-size:13px;font-weight:700;padding:7px 10px;border-radius:6px;
+}
+.nav a{white-space:nowrap}
+.nav a:hover{background:var(--soft);color:var(--ink)}
+.nav a[aria-current="page"]{color:var(--ink);background:var(--soft)}
+.who{
+  border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 10px;font-size:13px;font-weight:700;
+  max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);
+}
+.who.guest{color:var(--muted);font-weight:600}
+main{max-width:860px;margin:0 auto;padding:20px 16px 72px}
+@media(max-width:520px){
+  .nav a[data-nav="home"]{display:none}
+  .nav a{padding:7px 6px}
+  .who{max-width:96px}
+}
+@media(max-width:620px){
+  .brand .nm{display:none}
+  .nav a{padding:7px 8px;font-size:12px}
+  main{padding:16px 12px 64px}
+}
+
+/* ---------- home ---------- */
+.hero{
+  background:var(--navy);color:#fff;border-radius:10px;padding:26px 26px 24px;
+  display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end;
+}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#B9BCCC}
+.hero h1{font-size:32px;line-height:1.18;margin:10px 0 10px;font-weight:700;letter-spacing:-.01em}
+.hero p{margin:0;color:#C9CBD6;font-size:15px;line-height:1.5;max-width:44ch}
+.hero .fig{text-align:right;padding-left:10px}
+.hero .fig b{display:block;font-size:64px;line-height:.9;font-weight:700;letter-spacing:-.03em}
+.hero .fig span{font-size:12px;color:#B9BCCC;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+@media(max-width:620px){
+  .hero{grid-template-columns:1fr;padding:20px 18px}
+  .hero h1{font-size:25px}
+  .hero .fig{text-align:left;display:flex;align-items:baseline;gap:8px}
+  .hero .fig b{font-size:44px}
+}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0 26px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat span{font-size:12px;color:var(--muted);font-weight:600}
+@media(max-width:620px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+h2.sec{font-size:19px;margin:26px 0 12px;letter-spacing:-.01em}
+.secRow{display:flex;align-items:baseline;gap:10px;margin:26px 0 12px}
+.secRow h2{margin:0;font-size:19px}
+.secRow .lnk{margin-left:auto;font-size:13px;font-weight:700;color:var(--blue);text-decoration:none}
+.hint{color:var(--muted);font-size:13px;line-height:1.5;margin:6px 0 0}
+
+.exams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:620px){.exams{grid-template-columns:1fr}}
+.exam{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.exam .hd{display:flex;align-items:flex-start;gap:8px}
+.exam .hd h3{margin:0;font-size:16px;line-height:1.3}
+.exam .sub{font-size:13px;color:var(--muted);line-height:1.45;margin:0;min-height:38px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--muted);font-weight:600}
+.meta i{display:inline-flex;align-items:center;gap:4px;font-style:normal;background:var(--soft);border-radius:6px;padding:4px 7px}
+.best{margin-left:auto;font-size:12px;font-weight:700;white-space:nowrap}
+.best.ok{color:var(--green)} .best.no{color:var(--coral)} .best.nil{color:var(--muted);font-weight:600}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;
+  padding:10px 14px;font-size:14px;font-weight:700;text-decoration:none;
+}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn.pri:hover{background:#009150;border-color:#009150}
+.btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.dark:hover{background:#1E2030}
+.btn.ghost{background:transparent}
+.btn.sm{padding:7px 11px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.wide{width:100%}
+.btn svg{flex:none}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+.topics{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bai-hd{padding:11px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.trow{display:grid;grid-template-columns:1fr 120px 92px;gap:12px;align-items:center;padding:13px 14px;border-bottom:1px solid var(--line)}
+.trow:last-child{border-bottom:0}
+.trow .tname{font-size:14px;font-weight:700}
+.trow .tmeta{font-size:12px;color:var(--muted);font-weight:600;margin-top:3px}
+.bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--green)}
+.bar.low i{background:var(--coral)}
+.bar.mid i{background:#D6A400}
+.trow .right{display:flex;justify-content:flex-end}
+@media(max-width:620px){
+  .trow{grid-template-columns:1fr auto;row-gap:6px}
+  .trow .bar{grid-column:1/-1;order:3}
+  .trow .right{grid-column:2;grid-row:1}
+}
+
+.recent{background:#fff;border:1px solid var(--line);border-radius:10px}
+.attempt{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);text-decoration:none}
+.attempt:last-child{border-bottom:0}
+.attempt:hover{background:var(--soft)}
+.attempt .an{font-size:14px;font-weight:700}
+.attempt .ad{font-size:12px;color:var(--muted);margin-top:2px}
+.pct{font-size:16px;font-weight:700;min-width:52px;text-align:right}
+.tag{font-size:11px;font-weight:700;padding:3px 7px;border-radius:4px;white-space:nowrap}
+.tag.ok{background:var(--tint);color:#00733C}
+.tag.no{background:#FDEEEC;color:#A33325}
+.empty{padding:26px 16px;text-align:center;color:var(--muted);font-size:14px}
+
+/* ---------- exam intro ---------- */
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px}
+.card h1{font-size:24px;margin:6px 0 8px;letter-spacing:-.01em}
+.card .lead{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 16px}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 20px}
+.rule{border:1px solid var(--line);border-radius:8px;padding:12px}
+.rule b{display:block;font-size:20px;line-height:1.2}
+.rule span{font-size:12px;color:var(--muted);font-weight:600}
+@media(max-width:620px){.rules{grid-template-columns:1fr 1fr}}
+.field{margin:14px 0}
+.field label{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.input{width:100%;border:1px solid var(--line);border-radius:6px;padding:11px 12px;font-size:15px;background:#fff;color:var(--ink)}
+.input:focus{border-color:var(--navy)}
+.note{font-size:13px;color:var(--muted);line-height:1.55;border-left:2px solid var(--line);padding-left:10px;margin:16px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+
+/* ---------- exam runner ---------- */
+.exambar{
+  position:sticky;top:57px;z-index:30;background:#fff;border:1px solid var(--line);border-radius:10px;
+  padding:10px 14px;display:flex;align-items:center;gap:12px;margin-bottom:14px;
+}
+.exambar .clk{font-variant-numeric:tabular-nums;font-size:18px;font-weight:700;min-width:62px}
+.exambar .clk.low{color:var(--coral)}
+.exambar .pos{font-size:13px;font-weight:700;color:var(--muted)}
+.exambar .pbar{flex:1;height:5px;background:var(--soft);border-radius:3px;overflow:hidden;border:1px solid var(--line)}
+.exambar .pbar i{display:block;height:100%;background:var(--navy)}
+.qcard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px}
+.qnum{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.qtext{font-size:22px;line-height:1.4;margin:9px 0 18px;letter-spacing:-.005em}
+@media(max-width:620px){.qtext{font-size:19px}.qcard{padding:16px}}
+.opts{display:grid;gap:8px}
+.opt{
+  display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;text-align:left;
+  border:1px solid var(--line);background:#fff;border-radius:8px;padding:11px 12px;font-size:15px;line-height:1.4;color:var(--ink);
+}
+.opt:hover{border-color:#C9CCD6;background:#FBFBFC}
+.opt .let{
+  width:28px;height:28px;border:1px solid var(--line);border-radius:5px;display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;color:var(--muted);background:var(--soft)
+}
+.opt[aria-pressed="true"]{border-color:var(--navy);background:#F3F4F8}
+.opt[aria-pressed="true"] .let{background:var(--navy);border-color:var(--navy);color:#fff}
+.opt.ok{border-color:var(--green);background:var(--tint)}
+.opt.ok .let{background:var(--green);border-color:var(--green);color:#fff}
+.opt.no{border-color:var(--coral);background:#FDEEEC}
+.opt.no .let{background:var(--coral);border-color:var(--coral);color:#fff}
+.opt .mk{margin-left:auto}
+.qfoot{display:flex;align-items:center;gap:8px;margin-top:16px;flex-wrap:wrap}
+.qfoot .sp{flex:1}
+.flagbtn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:9px 12px;font-size:13px;font-weight:700;color:var(--muted)}
+.flagbtn[aria-pressed="true"]{background:#FFF6E5;border-color:#E0B24A;color:#7A5600}
+.navgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:14px}
+@media(max-width:620px){.navgrid{grid-template-columns:repeat(6,1fr)}}
+.ncell{
+  aspect-ratio:1;border:1px solid var(--line);background:#fff;border-radius:5px;font-size:12px;font-weight:700;color:var(--muted);
+}
+.ncell.ans{background:var(--soft);color:var(--ink);border-color:#C9CCD6}
+.ncell.cur{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy);color:var(--ink)}
+.ncell.flg{background:#FFF6E5;border-color:#E0B24A;color:#7A5600}
+.npanel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px}
+.npanel summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);list-style:none}
+.npanel summary::-webkit-details-marker{display:none}
+.npanel summary:before{content:"+";display:inline-block;width:16px;font-weight:700}
+.npanel[open] summary:before{content:"–"}
+
+/* ---------- result ---------- */
+.scorecard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px;display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}
+.scorecard .big{font-size:64px;line-height:.9;font-weight:700;letter-spacing:-.03em}
+.scorecard .big small{font-size:26px;font-weight:700;letter-spacing:0}
+.scorecard h2{margin:0 0 6px;font-size:20px}
+.scorecard .meta2{font-size:13px;color:var(--muted);line-height:1.6}
+.scorecard .chip{display:inline-block;font-size:12px;font-weight:700;padding:4px 9px;border-radius:4px;margin-top:8px}
+.chip.ok{background:var(--tint);color:#00733C}
+.chip.no{background:#FDEEEC;color:#A33325}
+@media(max-width:620px){.scorecard{grid-template-columns:1fr;gap:12px}.scorecard .big{font-size:52px}}
+.reviewhead{display:flex;align-items:center;gap:10px;margin:24px 0 10px}
+.reviewhead h2{margin:0;font-size:19px}
+.reviewhead .sp{flex:1}
+.rv{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:8px}
+.rv .rq{font-size:15px;font-weight:700;line-height:1.45;margin:0 0 10px}
+.rv .line{font-size:13px;line-height:1.55;margin:4px 0}
+.rv .line b{font-weight:700}
+.rv .line.your{color:#A33325}
+.rv .line.right{color:#00733C}
+.rv .ex{font-size:13px;line-height:1.55;color:var(--ink);background:var(--soft);border-radius:6px;padding:9px 11px;margin-top:8px}
+.rv .src{font-size:12px;color:var(--muted);margin-top:7px}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.fbtn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:700;color:var(--muted)}
+.fbtn[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* ---------- practice ---------- */
+.pbar2{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:13px;font-weight:700;color:var(--muted)}
+.pbar2 .bar{flex:1}
+.feedback{border-radius:8px;padding:14px 16px;margin-top:14px;border:1px solid var(--line);background:#fff}
+.feedback.ok{border-color:#BFE3CF;background:var(--tint)}
+.feedback.no{border-color:#F3C9C3;background:#FDEEEC}
+.feedback h3{margin:0 0 6px;font-size:15px}
+.feedback p{margin:0;font-size:14px;line-height:1.55}
+.feedback .src{font-size:12px;color:var(--muted);margin-top:8px}
+
+/* ---------- progress ---------- */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:620px){.grid2{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
+.panel h3{margin:0 0 12px;font-size:15px}
+.kv{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv:last-child{border-bottom:0}
+.kv b{font-size:18px}
+
+/* ---------- bank ---------- */
+.searchbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.searchbar .input{flex:1;min-width:200px}
+.qbank{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.qbank details{border-bottom:1px solid var(--line)}
+.qbank details:last-child{border-bottom:0}
+.qbank summary{padding:12px 14px;cursor:pointer;font-size:14px;line-height:1.45;list-style:none}
+.qbank summary::-webkit-details-marker{display:none}
+.qbank summary:hover{background:var(--soft)}
+.qbank .body{padding:0 14px 14px}
+.qbank .o{font-size:13px;line-height:1.5;padding:4px 0;color:var(--muted)}
+.qbank .o.c{color:#00733C;font-weight:700}
+.qbank .ex{font-size:13px;line-height:1.55;background:var(--soft);border-radius:6px;padding:9px 10px;margin-top:8px}
+.qbank .src{font-size:12px;color:var(--muted);margin-top:7px}
+
+/* ---------- overlay ---------- */
+.ovl{position:fixed;inset:0;background:rgba(20,22,32,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+.ovl .box{background:#fff;border-radius:10px;border:1px solid var(--line);max-width:420px;width:100%;padding:22px}
+.ovl h2{margin:0 0 6px;font-size:19px}
+.ovl p{margin:0 0 14px;font-size:13px;color:var(--muted);line-height:1.5}
+.toast{
+  position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(12px);z-index:80;
+  background:var(--navy);color:#fff;font-size:13px;font-weight:700;padding:10px 14px;border-radius:6px;
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;max-width:92vw;text-align:center;
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.foot{max-width:860px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:12px;line-height:1.6}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/" aria-label="Trang chủ">
+    <!--LOGO-->
+    <span class="div"></span>
+    <span class="nm">MIT · Luyện thi</span>
+  </a>
+  <span class="sp"></span>
+  <nav class="nav" aria-label="Chính">
+    <a href="#/" data-nav="home">Học</a>
+    <a href="#/tien-do" data-nav="progress">Tiến độ</a>
+    <a href="#/tra-cuu" data-nav="bank">Tra cứu</a>
+  </nav>
+  <button class="who guest" id="who" type="button">Khách</button>
+</header>
+<main id="app"></main>
+<div class="foot">Nội bộ Manulife Việt Nam · VP Đà Nẵng. Câu hỏi bám sát slide MIT 3 buổi.</div>
+<div id="toast" class="toast" role="status"></div>
+<script>
+'use strict';
+const BANK = /*BANK_JSON*/null;
+
+const K = {p:'mit.profile.v1', a:'mit.attempts.v1', s:'mit.stats.v1', r:'mit.resume.v1'};
+const $ = (s, r) => (r || document).querySelector(s);
+const app = $('#app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now = () => Date.now();
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const byId = {};
+if (BANK) BANK.questions.forEach(q => { byId[q.id] = q; });
+const topicName = slug => { const t = (BANK.topics || []).find(x => x.slug === slug); return t ? t.name : slug; };
+const fmtClock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const fmtDate = ts => { const d = new Date(ts); return d.toLocaleDateString('vi-VN', {day:'2-digit', month:'2-digit', year:'numeric'}) + ' · ' + d.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}); };
+const fmtDur = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ' phút ' + String(s % 60).padStart(2, '0') + ' giây'; };
+const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
+const shuffle = (arr, rnd) => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+const rng = seed => { let a = seed >>> 0; return () => { a += 0x6D2B79F5; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+
+const IC = {
+  clock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  list: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+  arrow: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  back: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>',
+  flag: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4h13l-2 4 2 4H5"/></svg>',
+  check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 12l5 5L20 6"/></svg>',
+  x: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  user: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+  search: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>'
+};
+
+/* ------------------------------------------------------------------ profile */
+function profile() { return load(K.p, {name: ''}); }
+function setName(n) { const p = profile(); p.name = String(n || '').trim().slice(0, 24); save(K.p, p); paintWho(); }
+function paintWho() {
+  const b = $('#who'), n = profile().name;
+  b.textContent = n || 'Khách';
+  b.classList.toggle('guest', !n);
+  b.title = n ? 'Đổi tên hiển thị' : 'Nhập tên để lưu kết quả';
+}
+$('#who').addEventListener('click', () => askName());
+
+function askName(cb, force) {
+  const p = profile();
+  if (p.name && !force) { if (cb) cb(p.name); return; }
+  overlay(`
+    <h2>Tên của bạn</h2>
+    <p>Dùng để lưu kết quả và xếp hạng trong lớp. Không cần tài khoản.</p>
+    <div class="field"><label for="nm">Tên hiển thị</label>
+    <input class="input" id="nm" maxlength="24" autocomplete="name" value="${esc(p.name || '')}" placeholder="Ví dụ: Nguyễn Thiện Toàn"></div>
+    <div class="actions"><button class="btn pri" id="nmok" type="button">Lưu tên</button>
+    <button class="btn ghost" id="nmno" type="button">Để sau</button></div>`, box => {
+    const inp = $('#nm', box);
+    inp.focus();
+    const go = () => {
+      const v = inp.value.trim();
+      if (v.length < 2) { inp.focus(); inp.style.borderColor = 'var(--coral)'; return; }
+      setName(v); closeOverlay();
+      if (cb) cb(v);
+    };
+    $('#nmok', box).onclick = go;
+    inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+    $('#nmno', box).onclick = closeOverlay;
+  });
+}
+
+/* ------------------------------------------------------------------ overlay */
+let ovlEl = null;
+function overlay(html, init) {
+  closeOverlay();
+  const o = document.createElement('div');
+  o.className = 'ovl';
+  o.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`;
+  o.addEventListener('click', e => { if (e.target === o) closeOverlay(); });
+  document.body.appendChild(o);
+  ovlEl = o;
+  const box = $('.box', o);
+  if (init) init(box);
+  const f = box.querySelector('input,button');
+  if (f && !box.querySelector('input:focus')) f.focus();
+}
+function closeOverlay() { if (ovlEl) { ovlEl.remove(); ovlEl = null; } }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeOverlay(); });
+
+let toastT = null;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600);
+}
+
+/* ------------------------------------------------------------------ state */
+function attempts() { return load(K.a, []); }
+function saveAttempt(a) { const list = attempts(); list.unshift(a); save(K.a, list.slice(0, 60)); }
+function stats() { return load(K.s, {}); }
+function markItem(qid, ok) {
+  const s = stats(); const r = s[qid] || {ok: 0, bad: 0};
+  if (ok) r.ok++; else r.bad++;
+  r.last = now(); s[qid] = r; save(K.s, s);
+}
+
+function examById(id) { return (BANK.exams || []).find(e => e.id === id); }
+
+function buildExam(exam) {
+  const r = rng(now() ^ Math.floor(Math.random() * 1e9));
+  const ids = [];
+  for (const t of Object.keys(exam.plan || {})) {
+    const pool = BANK.questions.filter(q => q.topic === t && !ids.includes(q.id)).map(q => q.id);
+    shuffle(pool, r);
+    ids.push(...pool.slice(0, exam.plan[t]));
+  }
+  if (ids.length < exam.actual) {
+    const rest = BANK.questions.filter(q => (exam.bai === 0 || q.bai === exam.bai) && !ids.includes(q.id)).map(q => q.id);
+    shuffle(rest, r);
+    ids.push(...rest.slice(0, exam.actual - ids.length));
+  }
+  shuffle(ids, r);
+  return ids.slice(0, exam.actual);
+}
+
+function grade(ids, picks) {
+  const rows = ids.map(id => {
+    const q = byId[id], c = picks[id];
+    return {qid: id, c: (c == null ? -1 : c), ok: c === q.correct, correct: q.correct, topic: q.topic};
+  });
+  const right = rows.filter(r => r.ok).length;
+  const topics = {};
+  rows.forEach(r => { const t = topics[r.topic] || (topics[r.topic] = {ok: 0, total: 0}); t.total++; if (r.ok) t.ok++; });
+  return {rows, right, topics};
+}
+
+async function syncAttempt(a) {
+  if (!/^https?:$/.test(location.protocol)) return;
+  try {
+    const r = await fetch('/api/attempt', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        name: a.name, examId: a.examId, mode: a.mode, ms: a.ms,
+        answers: a.rows.map(x => ({id: x.qid, c: x.c}))
+      })
+    });
+    const j = await r.json().catch(() => ({}));
+    a.synced = r.ok && j.ok ? 'ok' : 'off';
+  } catch (e) { a.synced = 'off'; }
+  const list = attempts(); const i = list.findIndex(x => x.id === a.id);
+  if (i >= 0) { list[i].synced = a.synced; save(K.a, list); }
+}
+
+/* ------------------------------------------------------------------ views */
+const NAV = {home: '#/', progress: '#/tien-do', bank: '#/tra-cuu'};
+function setNav(key) {
+  document.querySelectorAll('[data-nav]').forEach(a => {
+    if (a.dataset.nav === key) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
+
+function viewHome() {
+  setNav('home');
+  const list = attempts();
+  const best = {};
+  list.forEach(a => { if (a.mode === 'exam' && (!best[a.examId] || a.pct > best[a.examId])) best[a.examId] = a.pct; });
+  const done = Object.values(stats()).reduce((n, r) => n + r.ok + r.bad, 0);
+  const recent = list.slice(0, 5);
+  const examCards = BANK.exams.map(e => {
+    const b = best[e.id];
+    const cls = b == null ? 'nil' : (b >= e.pass ? 'ok' : 'no');
+    return `<article class="exam">
+      <div class="hd"><h3>${esc(e.title)}</h3><span class="best ${cls}">${b == null ? 'chưa thi' : 'cao nhất ' + b + '%'}</span></div>
+      <p class="sub">${esc(e.sub)}</p>
+      <div class="meta"><i>${IC.list} ${e.actual} câu</i><i>${IC.clock} ${e.minutes} phút</i><i>đạt ${e.pass}%</i></div>
+      <a class="btn pri" href="#/thi/${e.id}">Vào thi ${IC.arrow}</a>
+    </article>`;
+  }).join('');
+  const groups = [1, 2, 3].map(bai => {
+    const ts = BANK.topics.filter(t => t.bai === bai);
+    const rows = ts.map(t => {
+      const n = BANK.questions.filter(q => q.topic === t.slug).length;
+      let ok = 0, tot = 0;
+      BANK.questions.filter(q => q.topic === t.slug).forEach(q => { const r = stats()[q.id]; if (r) { ok += r.ok; tot += r.ok + r.bad; } });
+      const m = pct(ok, tot);
+      const cls = tot === 0 ? '' : (m >= 80 ? '' : (m >= 50 ? 'mid' : 'low'));
+      return `<div class="trow">
+        <div><div class="tname">${esc(t.name)}</div><div class="tmeta">${n} câu${tot ? ' · đã làm ' + tot + ' lượt' : ''}</div></div>
+        <div class="bar ${cls}" title="${tot ? m + '% đúng' : 'chưa có dữ liệu'}"><i style="width:${tot ? Math.max(3, m) : 0}%"></i></div>
+        <div class="right"><a class="btn sm" href="#/luyen/${t.slug}">Luyện</a></div>
+      </div>`;
+    }).join('');
+    return `<div class="bai-hd">Buổi ${bai}</div>${rows}`;
+  }).join('');
+  app.innerHTML = `
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Manulife Initial Training · 3 buổi</div>
+        <h1>Học chắc từng phần trước khi vào lớp.</h1>
+        <p>Ngân hàng câu hỏi bám sát slide MIT, có giải thích và số slide nguồn. Thi thử theo buổi hoặc làm đề tổng hợp.</p>
+      </div>
+      <div class="fig"><b>${BANK.questions.length}</b><span>câu hỏi</span></div>
+    </section>
+    <div class="stats">
+      <div class="stat"><b>${BANK.exams.length}</b><span>đề thi thử</span></div>
+      <div class="stat"><b>${list.filter(a => a.mode === 'exam').length}</b><span>lần thi</span></div>
+      <div class="stat"><b>${done}</b><span>câu đã làm</span></div>
+      <div class="stat"><b>${list.length ? Math.max(...list.filter(a => a.mode === 'exam').map(a => a.pct), 0) + '%' : '–'}</b><span>điểm cao nhất</span></div>
+    </div>
+    <h2 class="sec">Thi thử</h2>
+    <p class="hint">Đề trộn ngẫu nhiên trong từng chủ đề, chấm theo thang 100, đạt từ ${BANK.exams[0] ? BANK.exams[0].pass : 80}%.</p>
+    <div class="exams">${examCards}</div>
+    <div class="secRow"><h2>Luyện theo chủ đề</h2><a class="lnk" href="#/tra-cuu">Xem toàn bộ câu hỏi</a></div>
+    <div class="topics">${groups}</div>
+    <div class="secRow"><h2>Gần đây</h2>${list.length ? '<a class="lnk" href="#/tien-do">Tất cả</a>' : ''}</div>
+    <div class="recent">${recent.length ? recent.map(a => `
+      <a class="attempt" href="#/ket-qua/${a.id}">
+        <div><div class="an">${esc(examById(a.examId) ? examById(a.examId).title : 'Luyện tập')}${a.mode === 'practice' ? ' · luyện' : ''}</div>
+        <div class="ad">${fmtDate(a.at)} · ${a.right}/${a.total} câu</div></div>
+        <div class="pct">${a.pct}%</div>
+        <span class="tag ${a.pass ? 'ok' : 'no'}">${a.pass ? 'Đạt' : 'Chưa đạt'}</span>
+      </a>`).join('') : '<div class="empty">Chưa có lần làm nào. Bắt đầu bằng một đề thi thử.</div>'}</div>`;
+}
+
+function viewExamIntro(id) {
+  setNav('home');
+  const e = examById(id);
+  if (!e) { location.hash = '#/'; return; }
+  const p = profile();
+  const rv = load(K.r, null);
+  const has = rv && rv.examId === id && rv.endsAt > now();
+  const best = attempts().filter(a => a.examId === id && a.mode === 'exam').reduce((m, a) => Math.max(m, a.pct), -1);
+  app.innerHTML = `
+    <a class="btn sm ghost" href="#/">${IC.back} Trang chủ</a>
+    <div class="card" style="margin-top:12px">
+      <div class="eyebrow" style="color:var(--muted)">Đề thi thử</div>
+      <h1>${esc(e.title)}</h1>
+      <p class="lead">${esc(e.sub)}.</p>
+      <div class="rules">
+        <div class="rule"><b>${e.actual}</b><span>câu hỏi</span></div>
+        <div class="rule"><b>${e.minutes}</b><span>phút</span></div>
+        <div class="rule"><b>${e.pass}%</b><span>điểm đạt</span></div>
+      </div>
+      <div class="field"><label for="enm">Người làm bài</label>
+        <input class="input" id="enm" maxlength="24" value="${esc(p.name || '')}" placeholder="Nhập tên của bạn">
+      </div>
+      <p class="note">Không xem đáp án trong lúc làm. Hết giờ hệ thống tự nộp. Làm lại được nhiều lần, mỗi lần đề đảo khác nhau.${best >= 0 ? ' Điểm cao nhất của bạn: ' + best + '%.' : ''}</p>
+      <div class="actions">
+        <button class="btn pri" id="start" type="button">${has ? 'Tiếp tục bài đang làm' : 'Bắt đầu làm bài'} ${IC.arrow}</button>
+        <a class="btn ghost" href="#/">Để sau</a>
+      </div>
+    </div>`;
+  $('#start').onclick = () => {
+    const n = $('#enm').value.trim();
+    if (n.length < 2) { $('#enm').focus(); $('#enm').style.borderColor = 'var(--coral)'; toast('Nhập tên trước khi vào thi'); return; }
+    setName(n);
+    const cur = load(K.r, null);
+    if (!(cur && cur.examId === id && cur.endsAt > now())) {
+      const ids = buildExam(e);
+      save(K.r, {examId: id, ids, picks: {}, flags: {}, startedAt: now(), endsAt: now() + e.minutes * 60000});
+    }
+    location.hash = '#/lam-bai/' + id;
+  };
+}
+
+let tickT = null;
+function stopTick() { if (tickT) { clearInterval(tickT); tickT = null; } }
+
+function viewRunner(id) {
+  setNav('home');
+  const e = examById(id);
+  const st = load(K.r, null);
+  if (!e || !st || st.examId !== id || !st.ids) { location.hash = '#/thi/' + id; return; }
+  if (st.endsAt <= now()) { submitExam(true); return; }
+  let idx = Math.max(0, Math.min(st.idx || 0, st.ids.length - 1));
+  const q = () => byId[st.ids[idx]];
+  const answered = () => st.ids.filter(x => st.picks[x] != null).length;
+
+  app.innerHTML = `
+    <div class="exambar">
+      <div class="clk" id="clk">${fmtClock(st.endsAt - now())}</div>
+      <div class="pos" id="pos">Câu ${idx + 1}/${st.ids.length}</div>
+      <div class="pbar"><i id="pbar" style="width:${answered() * 100 / st.ids.length}%"></i></div>
+      <button class="btn dark sm" id="submit" type="button">Nộp bài</button>
+    </div>
+    <div class="qcard" id="qcard"></div>
+    <details class="npanel"><summary>Bảng câu hỏi</summary><div class="navgrid" id="navgrid"></div></details>`;
+
+  function paint() {
+    const qq = q(), pick = st.picks[qq.id];
+    $('#pos').textContent = `Câu ${idx + 1}/${st.ids.length}`;
+    $('#pbar').style.width = (answered() * 100 / st.ids.length) + '%';
+    $('#qcard').innerHTML = `
+      <div class="qnum">Câu ${idx + 1} · ${esc(topicName(qq.topic))} · mức ${qq.level}</div>
+      <div class="qtext">${esc(qq.q)}</div>
+      <div class="opts" id="opts">${qq.a.map((t, i) => `
+        <button class="opt" type="button" data-i="${i}" aria-pressed="${pick === i}">
+          <span class="let">${'ABCD'[i]}</span><span>${esc(t)}</span>
+        </button>`).join('')}</div>
+      <div class="qfoot">
+        <button class="btn sm" id="prev" type="button" ${idx === 0 ? 'disabled' : ''}>${IC.back} Câu trước</button>
+        <button class="flagbtn" id="flag" type="button" aria-pressed="${!!st.flags[qq.id]}">${IC.flag} Đánh dấu</button>
+        <span class="sp"></span>
+        ${idx === st.ids.length - 1
+          ? '<button class="btn dark sm" id="next" type="button">Xem lại và nộp</button>'
+          : `<button class="btn pri sm" id="next" type="button">Câu sau ${IC.arrow}</button>`}
+      </div>`;
+    $('#opts').addEventListener('click', ev => {
+      const b = ev.target.closest('.opt'); if (!b) return;
+      st.picks[qq.id] = Number(b.dataset.i);
+      save(K.r, st); paint();
+    });
+    $('#prev').onclick = () => { if (idx > 0) { idx--; st.idx = idx; save(K.r, st); paint(); } };
+    $('#next').onclick = () => {
+      if (idx < st.ids.length - 1) { idx++; st.idx = idx; save(K.r, st); paint(); return; }
+      confirmSubmit();
+    };
+    $('#flag').onclick = () => { st.flags[qq.id] = !st.flags[qq.id]; save(K.r, st); paint(); };
+    paintNav();
+  }
+  function paintNav() {
+    const g = $('#navgrid'); if (!g) return;
+    g.innerHTML = st.ids.map((qid, i) => {
+      const cls = ['ncell'];
+      if (st.picks[qid] != null) cls.push('ans');
+      if (st.flags[qid]) cls.push('flg');
+      if (i === idx) cls.push('cur');
+      return `<button class="${cls.join(' ')}" type="button" data-i="${i}" aria-label="Câu ${i + 1}">${i + 1}</button>`;
+    }).join('');
+    g.querySelectorAll('button').forEach(b => { b.onclick = () => { idx = Number(b.dataset.i); st.idx = idx; save(K.r, st); paint(); }; });
+  }
+  function confirmSubmit() {
+    const left = st.ids.length - answered();
+    overlay(`<h2>Nộp bài?</h2><p>${left ? 'Còn ' + left + ' câu chưa trả lời. ' : ''}Sau khi nộp, bạn xem được điểm và đáp án.</p>
+      <div class="actions"><button class="btn pri" id="yes" type="button">Nộp bài</button>
+      <button class="btn ghost" id="no" type="button">Làm tiếp</button></div>`, box => {
+      $('#yes', box).onclick = () => { closeOverlay(); submitExam(false); };
+      $('#no', box).onclick = closeOverlay;
+    });
+  }
+  $('#submit').onclick = confirmSubmit;
+
+  function tick() {
+    const left = st.endsAt - now();
+    const c = $('#clk');
+    if (c) { c.textContent = fmtClock(left); c.classList.toggle('low', left < 60000); }
+    if (left <= 900 && left > 0 && !viewRunner.warned) { viewRunner.warned = true; toast('Còn dưới 1 phút'); }
+    if (left <= 0) { stopTick(); submitExam(true); }
+  }
+  stopTick(); tick(); tickT = setInterval(tick, 500);
+  paint();
+}
+
+function submitExam(auto) {
+  const st = load(K.r, null);
+  if (!st) return;
+  stopTick();
+  const e = examById(st.examId);
+  const g = grade(st.ids, st.picks);
+  const a = {
+    id: 'a' + now().toString(36),
+    at: now(), examId: st.examId, mode: 'exam', name: profile().name || 'Khách',
+    ms: Math.min(now() - st.startedAt, (e ? e.minutes : 30) * 60000),
+    right: g.right, total: st.ids.length, pct: pct(g.right, st.ids.length),
+    pass: pct(g.right, st.ids.length) >= (e ? e.pass : 80),
+    topics: g.topics, rows: g.rows, auto: !!auto
+  };
+  g.rows.forEach(r => markItem(r.qid, r.ok));
+  saveAttempt(a);
+  save(K.r, null);
+  syncAttempt(a);
+  location.hash = '#/ket-qua/' + a.id;
+}
+
+function viewResult(aid, mode) {
+  setNav('home');
+  const a = attempts().find(x => x.id === aid);
+  if (!a) { location.hash = '#/'; return; }
+  const e = examById(a.examId);
+  const wrong = a.rows.filter(r => !r.ok);
+  const list = mode === 'wrong' ? wrong : a.rows;
+  const topicRows = Object.keys(a.topics).sort((x, y) => a.topics[x].ok / a.topics[x].total - a.topics[y].ok / a.topics[y].total).map(t => {
+    const v = a.topics[t], m = pct(v.ok, v.total);
+    return `<div class="kv"><span>${esc(topicName(t))}</span><span><b>${v.ok}/${v.total}</b> <span style="color:var(--muted);font-size:12px">${m}%</span></span></div>`;
+  }).join('');
+  app.innerHTML = `
+    <div class="scorecard">
+      <div class="big">${a.pct}<small>%</small></div>
+      <div>
+        <h2>${a.pass ? 'Đạt yêu cầu' : 'Chưa đạt'}</h2>
+        <div class="meta2">${esc(e ? e.title : 'Luyện tập')} · ${a.right}/${a.total} câu đúng<br>
+        ${fmtDur(a.ms)} · ${fmtDate(a.at)}${a.auto ? ' · tự nộp khi hết giờ' : ''}<br>
+        ${a.mode === 'exam' ? 'Mốc đạt ' + (e ? e.pass : 80) + '%' : 'Phiên luyện tập'}</div>
+        <span class="chip ${a.pass ? 'ok' : 'no'}">${a.pass ? 'ĐẠT' : 'CHƯA ĐẠT'}</span>
+        ${a.synced === 'off' ? '<span class="chip no" style="margin-left:6px">chưa đồng bộ máy chủ</span>' : ''}
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="panel"><h3>Điểm theo chủ đề</h3>${topicRows}</div>
+      <div class="panel"><h3>Việc nên làm</h3>
+        <p class="hint">${wrong.length ? 'Bạn sai ' + wrong.length + ' câu. Làm lại riêng nhóm câu sai để nhớ nhanh hơn.' : 'Không có câu sai. Thử đề tổng hợp hoặc tăng tốc độ làm bài.'}</p>
+        <div class="actions">
+          ${wrong.length ? `<button class="btn pri" id="redo" type="button">Làm lại ${wrong.length} câu sai</button>` : ''}
+          <a class="btn" href="#/thi/${a.examId}">Thi lại</a>
+          <a class="btn ghost" href="#/">Trang chủ</a>
+        </div>
+      </div>
+    </div>
+    <div class="reviewhead"><h2>${mode === 'wrong' ? 'Câu sai' : 'Xem lại bài'}</h2><span class="sp"></span>
+      <div class="filters"><button class="fbtn" id="fall" aria-pressed="${mode !== 'wrong'}">Tất cả</button>
+      <button class="fbtn" id="fwrong" aria-pressed="${mode === 'wrong'}">Chỉ câu sai</button></div></div>
+    <div id="rlist"></div>`;
+  function paintReview(onlyWrong) {
+    const arr = onlyWrong ? a.rows.filter(r => !r.ok) : a.rows;
+    $('#rlist').innerHTML = arr.length ? arr.map((r, i) => {
+      const q = byId[r.qid];
+      return `<div class="rv">
+        <div class="rq">${esc(q.q)}</div>
+        <div class="line your">Bạn chọn: <b>${r.c < 0 ? 'bỏ trống' : 'ABCD'[r.c] + '. ' + esc(q.a[r.c])}</b></div>
+        <div class="line right">Đáp án: <b>${'ABCD'[r.correct]}. ${esc(q.a[r.correct])}</b></div>
+        <div class="ex">${esc(q.explain)}</div>
+        <div class="src">${esc(q.src)}</div>
+      </div>`;
+    }).join('') : '<div class="empty">Không có câu sai.</div>';
+  }
+  paintReview(mode === 'wrong');
+  $('#fall').onclick = () => { $('#fall').setAttribute('aria-pressed', 'true'); $('#fwrong').setAttribute('aria-pressed', 'false'); paintReview(false); };
+  $('#fwrong').onclick = () => { $('#fall').setAttribute('aria-pressed', 'false'); $('#fwrong').setAttribute('aria-pressed', 'true'); paintReview(true); };
+  const redo = $('#redo');
+  if (redo) redo.onclick = () => { reviewIds = wrong.map(r => r.qid); location.hash = '#/on-tap/' + a.id; };
+}
+
+let reviewIds = null;
+function viewPractice(slug) {
+  setNav('home');
+  const topic = BANK.topics.find(t => t.slug === slug);
+  if (!topic) { location.hash = '#/'; return; }
+  startPractice(BANK.questions.filter(q => q.topic === slug).map(q => q.id), topic.name);
+}
+
+let pr = null;
+function startPractice(ids, title) {
+  const st = stats();
+  const r = rng(now());
+  const pool = ids.slice();
+  shuffle(pool, r);
+  pool.sort((a, b) => {
+    const sa = st[a] || {ok: 0, bad: 0}, sb = st[b] || {ok: 0, bad: 0};
+    const wa = (sa.bad * 2 + (sa.ok + sa.bad === 0 ? 1 : 0)) - sa.ok;
+    const wb = (sb.bad * 2 + (sb.ok + sb.bad === 0 ? 1 : 0)) - sb.ok;
+    return wb - wa;
+  });
+  pr = {ids: pool.slice(0, 10), idx: 0, picks: {}, revealed: false, title, right: 0, wrong: []};
+  paintPractice();
+}
+
+function paintPractice() {
+  const q = byId[pr.ids[pr.idx]], pick = pr.picks[q.id], done = pr.revealed;
+  app.innerHTML = `
+    <a class="btn sm ghost" href="#/">${IC.back} Trang chủ</a>
+    <div class="pbar2" style="margin-top:12px"><span>${esc(pr.title)}</span><span class="bar"><i style="width:${(pr.idx + (done ? 1 : 0)) * 100 / pr.ids.length}%"></i></span><span>${pr.idx + 1}/${pr.ids.length}</span></div>
+    <div class="qcard">
+      <div class="qnum">${esc(topicName(q.topic))} · mức ${q.level}</div>
+      <div class="qtext">${esc(q.q)}</div>
+      <div class="opts" id="opts">${q.a.map((t, i) => {
+        const cls = ['opt'];
+        if (done) { if (i === q.correct) cls.push('ok'); else if (i === pick) cls.push('no'); }
+        return `<button class="${cls.join(' ')}" type="button" data-i="${i}" aria-pressed="${pick === i}" ${done ? 'disabled' : ''}>
+          <span class="let">${'ABCD'[i]}</span><span>${esc(t)}</span>
+          ${done && i === q.correct ? '<span class="mk">' + IC.check + '</span>' : ''}
+          ${done && i === pick && i !== q.correct ? '<span class="mk">' + IC.x + '</span>' : ''}
+        </button>`;
+      }).join('')}</div>
+      <div id="fb"></div>
+      <div class="qfoot">
+        <span class="hint" style="margin:0">Đúng liên tiếp: <b>${pr.right}</b></span>
+        <span class="sp"></span>
+        <button class="btn pri sm" id="next" type="button" ${done ? '' : 'disabled'}>${pr.idx === pr.ids.length - 1 ? 'Xem kết quả' : 'Câu tiếp'} ${IC.arrow}</button>
+      </div>
+    </div>`;
+  if (done) {
+    $('#fb').innerHTML = `<div class="feedback ${pick === q.correct ? 'ok' : 'no'}">
+      <h3>${pick === q.correct ? 'Đúng' : 'Chưa đúng'}</h3>
+      <p>${esc(q.explain)}</p>
+      <div class="src">${esc(q.src)}</div></div>`;
+  }
+  $('#opts').addEventListener('click', ev => {
+    if (pr.revealed) return;
+    const b = ev.target.closest('.opt'); if (!b) return;
+    const i = Number(b.dataset.i);
+    pr.picks[q.id] = i; pr.revealed = true;
+    const ok = i === q.correct;
+    markItem(q.id, ok);
+    if (ok) pr.right++; else pr.wrong.push(q.id);
+    paintPractice();
+  });
+  $('#next').onclick = () => {
+    if (pr.idx < pr.ids.length - 1) { pr.idx++; pr.revealed = false; paintPractice(); return; }
+    finishPractice();
+  };
+}
+
+function finishPractice() {
+  const total = pr.ids.length, right = total - pr.wrong.length;
+  const rows = pr.ids.map(id => ({qid: id, c: pr.picks[id] == null ? -1 : pr.picks[id], ok: pr.picks[id] === byId[id].correct, correct: byId[id].correct, topic: byId[id].topic}));
+  const topics = {};
+  rows.forEach(r => { const t = topics[r.topic] || (topics[r.topic] = {ok: 0, total: 0}); t.total++; if (r.ok) t.ok++; });
+  const a = {
+    id: 'a' + now().toString(36), at: now(), examId: 'practice', mode: 'practice', name: profile().name || 'Khách',
+    ms: 0, right, total, pct: pct(right, total), pass: false, topics, rows
+  };
+  saveAttempt(a); syncAttempt(a);
+  const savePr = pr;
+  app.innerHTML = `
+    <div class="scorecard">
+      <div class="big">${right}<small>/${total}</small></div>
+      <div><h2>${right === total ? 'Đúng hết vòng này' : 'Xong vòng luyện'}</h2>
+      <div class="meta2">${esc(savePr.title)}<br>Đúng ${right} trên ${total} câu.</div>
+      <span class="chip ${right === total ? 'ok' : 'no'}">${right === total ? 'TỐT' : 'CẦN ÔN THÊM'}</span></div>
+    </div>
+    <div class="actions" style="margin-top:14px">
+      ${savePr.wrong.length ? '<button class="btn pri" id="again" type="button">Làm lại ' + savePr.wrong.length + ' câu sai</button>' : ''}
+      <a class="btn" href="#/luyen/${byId[savePr.ids[0]].topic}">Vòng mới cùng chủ đề</a>
+      <a class="btn ghost" href="#/">Trang chủ</a>
+    </div>`;
+  const b = $('#again');
+  if (b) b.onclick = () => { const ids = savePr.wrong.slice(); startPractice(ids, savePr.title + ' · câu sai'); };
+}
+
+function viewReview(attemptId) {
+  const ids = reviewIds;
+  if (!ids || !ids.length) { location.hash = '#/ket-qua/' + attemptId; return; }
+  reviewIds = null;
+  setNav('home');
+  startPractice(ids, 'Làm lại câu sai');
+}
+
+function viewProgress() {
+  setNav('progress');
+  const list = attempts();
+  const st = stats();
+  const doneIds = Object.keys(st);
+  const totalDone = doneIds.reduce((n, id) => n + st[id].ok + st[id].bad, 0);
+  const totalOk = doneIds.reduce((n, id) => n + st[id].ok, 0);
+  const exams = list.filter(a => a.mode === 'exam');
+  const avg = exams.length ? Math.round(exams.reduce((n, a) => n + a.pct, 0) / exams.length) : 0;
+  const topicRows = BANK.topics.map(t => {
+    let ok = 0, tot = 0;
+    BANK.questions.filter(q => q.topic === t.slug).forEach(q => { const r = st[q.id]; if (r) { ok += r.ok; tot += r.ok + r.bad; } });
+    const m = pct(ok, tot);
+    const cls = tot === 0 ? '' : (m >= 80 ? '' : (m >= 50 ? 'mid' : 'low'));
+    return `<div class="kv"><span>${esc(t.name)}<br><span style="color:var(--muted);font-size:12px">${tot ? tot + ' lượt' : 'chưa làm'}</span></span>
+      <span style="display:flex;align-items:center;gap:8px"><span class="bar ${cls}" style="width:90px"><i style="width:${tot ? Math.max(3, m) : 0}%"></i></span><b style="min-width:38px;text-align:right">${tot ? m + '%' : '–'}</b></span></div>`;
+  }).join('');
+  app.innerHTML = `
+    <h1 style="font-size:24px;margin:4px 0 6px">Tiến độ của bạn</h1>
+    <p class="hint" style="margin-bottom:14px">Tính trên mọi lần làm bài trên máy này. Đăng nhập cùng tên trên máy khác sẽ không tự đồng bộ tiến độ.</p>
+    <div class="stats" style="margin-top:0">
+      <div class="stat"><b>${totalDone}</b><span>câu đã làm</span></div>
+      <div class="stat"><b>${pct(totalOk, totalDone)}%</b><span>tỉ lệ đúng</span></div>
+      <div class="stat"><b>${exams.length}</b><span>lần thi thử</span></div>
+      <div class="stat"><b>${exams.length ? avg + '%' : '–'}</b><span>điểm trung bình</span></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h3>Theo chủ đề</h3>${topicRows}</div>
+      <div class="panel"><h3>Lịch sử</h3>${list.length ? list.map(a => `
+        <a class="kv" href="#/ket-qua/${a.id}" style="text-decoration:none">
+          <span>${esc(examById(a.examId) ? examById(a.examId).title : 'Luyện tập')}${a.mode === 'practice' ? ' · luyện' : ''}
+          <br><span style="color:var(--muted);font-size:12px">${fmtDate(a.at)}</span></span>
+          <b>${a.pct}%</b>
+        </a>`).join('') : '<div class="empty">Chưa có lần nào.</div>'}</div>
+    </div>`;
+}
+
+function viewBank() {
+  setNav('bank');
+  const params = new URLSearchParams(location.hash.split('?')[1] || '');
+  let bai = Number(params.get('bai') || 0);
+  let term = '';
+  app.innerHTML = `
+    <h1 style="font-size:24px;margin:4px 0 6px">Ngân hàng câu hỏi</h1>
+    <p class="hint" style="margin-bottom:14px">${BANK.questions.length} câu, kèm đáp án, giải thích và số slide nguồn. Dùng để tra cứu trước buổi học hoặc sau khi thi.</p>
+    <div class="searchbar">
+      <input class="input" id="term" placeholder="Tìm theo từ khoá, ví dụ: nguyên tắc thế quyền" autocomplete="off">
+      <button class="fbtn" data-b="0" aria-pressed="${bai === 0}">Tất cả</button>
+      <button class="fbtn" data-b="1" aria-pressed="${bai === 1}">Buổi 1</button>
+      <button class="fbtn" data-b="2" aria-pressed="${bai === 2}">Buổi 2</button>
+      <button class="fbtn" data-b="3" aria-pressed="${bai === 3}">Buổi 3</button>
+    </div>
+    <div id="qlist"></div>`;
+  function paint() {
+    const t = term.trim().toLowerCase();
+    const arr = BANK.questions.filter(q => (bai === 0 || q.bai === bai) &&
+      (!t || (q.q + ' ' + q.a.join(' ') + ' ' + q.explain).toLowerCase().includes(t)));
+    $('#qlist').innerHTML = arr.length ? `<div class="qbank">${arr.map(q => `
+      <details><summary>${esc(q.q)}</summary>
+        <div class="body">
+          ${q.a.map((o, i) => `<div class="o ${i === q.correct ? 'c' : ''}">${'ABCD'[i]}. ${esc(o)}${i === q.correct ? ' (đáp án)' : ''}</div>`).join('')}
+          <div class="ex">${esc(q.explain)}</div>
+          <div class="src">${esc(q.src)} · ${esc(topicName(q.topic))}</div>
+        </div>
+      </details>`).join('')}</div>` : '<div class="empty">Không có câu nào khớp.</div>';
+    const n = $('#qlist .qbank');
+    if (n) $('#qlist').insertAdjacentHTML('afterbegin', `<p class="hint" style="margin:0 0 8px">${arr.length} câu</p>`);
+  }
+  $('#term').addEventListener('input', e => { term = e.target.value; paint(); });
+  app.querySelectorAll('.fbtn[data-b]').forEach(b => {
+    b.onclick = () => {
+      bai = Number(b.dataset.b);
+      app.querySelectorAll('.fbtn[data-b]').forEach(x => x.setAttribute('aria-pressed', x === b));
+      history.replaceState(null, '', '#/tra-cuu' + (bai ? '?bai=' + bai : ''));
+      paint();
+    };
+  });
+  paint();
+}
+
+/* ------------------------------------------------------------------ router */
+function route() {
+  stopTick();
+  viewRunner.warned = false;
+  const h = location.hash.replace(/^#/, '') || '/';
+  const path = h.split('?')[0];
+  const p = path.split('/').filter(Boolean);
+  window.scrollTo(0, 0);
+  if (!BANK) { app.innerHTML = '<div class="card"><h1>Chưa có ngân hàng câu hỏi</h1><p class="lead">Chạy <b>python bank/build_bank.py</b> rồi mở lại trang.</p></div>'; return; }
+  if (!p.length) return viewHome();
+  if (p[0] === 'thi' && p[1]) return viewExamIntro(p[1]);
+  if (p[0] === 'lam-bai' && p[1]) return viewRunner(p[1]);
+  if (p[0] === 'ket-qua' && p[1]) return viewResult(p[1], p[2]);
+  if (p[0] === 'luyen' && p[1]) return viewPractice(p[1]);
+  if (p[0] === 'on-tap' && p[1]) return viewReview(p[1]);
+  if (p[0] === 'tien-do') return viewProgress();
+  if (p[0] === 'tra-cuu') return viewBank();
+  location.hash = '#/';
+}
+
+window.addEventListener('hashchange', route);
+document.addEventListener('keydown', e => {
+  const h = location.hash;
+  if (!h.startsWith('#/lam-bai/') || ovlEl) return;
+  if (['1', '2', '3', '4'].includes(e.key)) {
+    const b = app.querySelectorAll('#opts .opt')[Number(e.key) - 1];
+    if (b) { b.click(); e.preventDefault(); }
+  }
+  if (e.key === 'ArrowLeft') { const b = $('#prev'); if (b && !b.disabled) { b.click(); e.preventDefault(); } }
+  if (e.key === 'ArrowRight') { const b = $('#next'); if (b) { b.click(); e.preventDefault(); } }
+});
+paintWho();
+route();
+</script>
+</body>
+</html>
