@@ -690,6 +690,22 @@ function makeBankLookups(bank) {
   return { qmap, examLabel, topicName };
 }
 
+function attemptTopics(a, qmap) {
+  if (Array.isArray(a.answers) && a.answers.length) {
+    const out = {};
+    for (const r of a.answers) {
+      const q = qmap.get(r.id);
+      const slug = q && q.topic;
+      if (!slug) continue;
+      const t = out[slug] || (out[slug] = { ok: 0, total: 0 });
+      t.total += 1;
+      if (r.ok) t.ok += 1;
+    }
+    if (Object.keys(out).length) return out;
+  }
+  return a.topics || {};
+}
+
 function aggregateStats(rows) {
   const bank = loadBank();
   const { qmap, examLabel, topicName } = makeBankLookups(bank);
@@ -711,8 +727,9 @@ function aggregateStats(rows) {
     const l = ln[a.name] || (ln[a.name] = { name: a.name, n: 0, best: 0, hasExam: false, last: 0, sum: 0, tp: {} });
     l.n += 1; l.sum += a.pct; l.last = Math.max(l.last, a.at);
     if (isExam) { l.hasExam = true; l.best = Math.max(l.best, a.pct); }
-    for (const t of Object.keys(a.topics || {})) {
-      const v = a.topics[t];
+    const topicsMap = attemptTopics(a, qmap);
+    for (const t of Object.keys(topicsMap)) {
+      const v = topicsMap[t];
       const o = tp[t] || (tp[t] = { topic: t, ok: 0, total: 0 });
       o.ok += v.ok; o.total += v.total;
       const lt = l.tp[t] || (l.tp[t] = { topic: t, ok: 0, total: 0 });
@@ -762,8 +779,9 @@ function learnerDetail(rawName) {
     totalRight += a.right || 0;
     totalQuestions += a.total || 0;
     lastAt = Math.max(lastAt, a.at || 0);
-    const aTopics = Object.keys(a.topics || {}).map(slug => {
-      const v = a.topics[slug];
+    const topicsMap = attemptTopics(a, qmap);
+    const aTopics = Object.keys(topicsMap).map(slug => {
+      const v = topicsMap[slug];
       const o = tp[slug] || (tp[slug] = { topic: slug, ok: 0, total: 0 });
       o.ok += v.ok; o.total += v.total;
       return { topic: slug, name: topicName(slug), ok: v.ok, total: v.total, pct: v.total ? Math.round(v.ok * 100 / v.total) : 0 };
