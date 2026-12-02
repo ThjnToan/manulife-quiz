@@ -93,7 +93,7 @@ td.n{font-weight:700}
     <div class="panel"><h2>Theo đề</h2><div id="exams"></div></div>
   </div>
   <h2 style="font-size:14px;margin:18px 0 8px">Lượt làm gần đây</h2>
-  <div style="overflow-x:auto"><table id="tbl"><thead><tr><th>Thời gian</th><th>Tên</th><th>Đề</th><th>Đúng</th><th>Điểm</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div style="overflow-x:auto"><table id="tbl"><thead><tr><th>Thời gian</th><th>Tên</th><th>Đề</th><th>Đúng</th><th>Điểm</th><th>Kết quả</th></tr></thead><tbody></tbody></table></div>
   <div class="foot">Mốc đạt tính theo từng đề (hiện là 80%). Bảng chỉ đọc, không sửa được điểm.</div>
 </main>
 <script>
@@ -148,8 +148,8 @@ async function load() {
     <tr><td>${fmt(x.at)}</td><td class="n">${esc(x.name)}</td><td>${esc(examName(x.examId))}</td>
     <td>${x.right}/${x.total}</td><td class="n">${x.pct}%</td>
     <td>${x.mode === 'practice'
-      ? '<span class="tag" style="background:var(--soft);color:var(--muted)">Luyện</span>'
-      : `<span class="tag ${x.pass ? 'ok' : 'no'}">${x.pass ? 'Đạt' : 'Chưa'}</span>`}</td></tr>`).join('') :
+      ? '<span class="tag" style="background:var(--soft);color:var(--muted)">Luyện tập</span>'
+      : `<span class="tag ${x.pass ? 'ok' : 'no'}">${x.pass ? 'Đạt' : 'Chưa đạt'}</span>`}</td></tr>`).join('') :
     '<tr><td colspan="6" class="empty">Chưa có lượt làm nào.</td></tr>';
   $('#stamp').textContent = 'Cập nhật ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit',minute:'2-digit'});
 }
