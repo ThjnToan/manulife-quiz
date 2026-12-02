@@ -33,8 +33,6 @@ Một tệp JSON cho mỗi buổi, đặt tại `bank/src/buoi1.json`, `buoi2.js
 ## Chủ đề
 
 Buổi 1:
-- `gioi-thieu-cong-ty`: tập đoàn, lịch sử, giá trị cốt lõi, thị trường Việt Nam.
-- `lo-trinh-nghe-nghiep`: cơ hội nghề nghiệp, MDRT, chương trình MIT, quy ước lớp.
 - `rui-ro`: khái niệm rủi ro, phân loại, bốn phương pháp xử lý rủi ro.
 - `bao-hiem-co-ban`: định nghĩa bảo hiểm, phạm vi, loại trừ, vai trò, mục tiêu tham gia BHNT.
 - `thuat-ngu`: bên mua bảo hiểm, người được bảo hiểm, người thụ hưởng, doanh nghiệp bảo hiểm, tái bảo hiểm, đồng bảo hiểm, mức miễn thường, bảo hiểm trùng.

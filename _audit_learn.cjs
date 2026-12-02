@@ -29,7 +29,7 @@ const get = url => new Promise((res, rej) => http.get(url, r => { let b = ''; r.
         const doc = document.documentElement;
         for (const el of document.querySelectorAll('body *')) {
           const cs = getComputedStyle(el);
-          if (cs.position === 'fixed' || el.closest('.toast') || el.closest('.exams')) continue;
+          if (cs.position === 'fixed' || el.closest('.toast') || el.closest('.exams') || el.closest('.rail-track')) continue;
           const r = el.getBoundingClientRect();
           if (r.width < 2 || r.height < 2) continue;
           if (r.right > doc.clientWidth + 1.5 || r.left < -1.5) {

@@ -89,9 +89,19 @@ h2.sec{font-size:19px;margin:26px 0 12px;letter-spacing:-.01em}
 .secRow .lnk{margin-left:auto;font-size:13px;font-weight:700;color:var(--blue);text-decoration:none}
 .hint{color:var(--muted);font-size:13px;line-height:1.5;margin:6px 0 0}
 
-.exams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:620px){.exams{grid-template-columns:1fr}}
-.exam{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.rail{margin:0 0 24px}
+.rail-hd{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.rail-hd h2{margin:0;font-size:19px;letter-spacing:-.01em}
+.rail-hd .lnk{margin-left:auto;font-size:13px;font-weight:700;color:var(--blue);text-decoration:none}
+.rail-btns{display:flex;gap:6px}
+.rail-btn{width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:8px;display:grid;place-items:center;color:var(--ink);cursor:pointer;padding:0}
+.rail-btn:hover{background:var(--soft)}
+.rail-btn[disabled]{opacity:.3;pointer-events:none}
+.rail.no-overflow .rail-btns{visibility:hidden}
+.rail-track{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:2px 0 6px;scrollbar-width:none}
+.rail-track::-webkit-scrollbar{display:none}
+.rail-track > *{flex:0 0 auto;scroll-snap-align:start}
+.exam{width:320px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .exam .hd{display:flex;align-items:flex-start;gap:8px}
 .exam .hd h3{margin:0;font-size:16px;line-height:1.3}
 .exam .sub{font-size:13px;color:var(--muted);line-height:1.45;margin:0;min-height:38px}
@@ -117,8 +127,13 @@ h2.sec{font-size:19px;margin:26px 0 12px;letter-spacing:-.01em}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
 .topics{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.bai-hd{padding:11px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bai-hd{padding:11px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bai-hd .lnk{color:var(--blue);text-decoration:none;letter-spacing:0;text-transform:none;font-size:12.5px}
 .trow{display:grid;grid-template-columns:1fr 120px 92px;gap:12px;align-items:center;padding:13px 14px;border-bottom:1px solid var(--line)}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.banner .bt{font-size:15px;font-weight:700}
+.banner .bh{font-size:12px;color:var(--muted);font-weight:600;margin-top:4px;line-height:1.5}
+@media(max-width:640px){.banner{flex-direction:column;align-items:stretch}.banner .btn{width:100%;justify-content:center}}
 .trow:last-child{border-bottom:0}
 .trow .tname{font-size:14px;font-weight:700}
 .trow .tmeta{font-size:12px;color:var(--muted);font-weight:600;margin-top:3px}
@@ -127,10 +142,17 @@ h2.sec{font-size:19px;margin:26px 0 12px;letter-spacing:-.01em}
 .bar.low i{background:var(--coral)}
 .bar.mid i{background:#D6A400}
 .trow .right{display:flex;justify-content:flex-end}
+.trow.card{width:262px;display:flex;flex-direction:column;align-items:stretch;gap:8px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:14px;text-decoration:none;color:var(--ink)}
+.trow.card .right{justify-content:flex-start}
+.trow.card .bar{width:100%;margin-top:2px}
+.trow.card .btn{pointer-events:none}
 @media(max-width:620px){
   .trow{grid-template-columns:1fr auto;row-gap:6px}
   .trow .bar{grid-column:1/-1;order:3}
   .trow .right{grid-column:2;grid-row:1}
+  .trow.card{display:flex;grid-template-columns:none;width:78vw;row-gap:0}
+  .trow.card .bar{grid-column:auto;order:0}
+  .trow.card .right{grid-column:auto;grid-row:auto}
 }
 
 .recent{background:#fff;border:1px solid var(--line);border-radius:10px}
@@ -245,6 +267,19 @@ h2.sec{font-size:19px;margin:26px 0 12px;letter-spacing:-.01em}
 .feedback h3{margin:0 0 6px;font-size:15px}
 .feedback p{margin:0;font-size:14px;line-height:1.55}
 .feedback .src{font-size:12px;color:var(--muted);margin-top:8px}
+
+/* ---------- rights & duties ---------- */
+.rd-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
+.rd-stmt{font-size:17px;font-weight:700;line-height:1.45;margin:10px 0 4px}
+.rd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.rd-btn{min-height:64px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#fff;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:3px;font-family:inherit;color:var(--ink)}
+.rd-btn:hover:not(:disabled){border-color:var(--navy);background:var(--soft)}
+.rd-btn:disabled{cursor:default}
+.rd-btn .rd-k{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--green)}
+.rd-btn.duty .rd-k{color:var(--navy)}
+.rd-btn .rd-p{font-size:15px;font-weight:700}
+.rd-btn.ok{border-color:var(--green);background:var(--tint)}
+.rd-btn.no{border-color:#D93829;background:#FDEEEC}
 
 /* ---------- progress ---------- */
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -366,6 +401,7 @@ h2.sec{font-size:19px;margin:26px 0 12px;letter-spacing:-.01em}
     <a href="#/" data-nav="home">Học</a>
     <a href="#/tien-do" data-nav="progress">Tiến độ</a>
     <a href="#/tra-cuu" data-nav="bank">Tra cứu</a>
+    <a href="/quiz">Đấu trường</a>
   </nav>
   <button class="who guest" id="who" type="button">Khách</button>
 </header>
@@ -446,6 +482,7 @@ function askName(cb, force) {
       const v = inp.value.trim();
       if (v.length < 2) { inp.focus(); inp.style.borderColor = 'var(--coral)'; return; }
       setName(v); closeOverlay();
+      pullMyAttempts(v).then(n => { if (n > 0) route(); });
       if (cb) cb(v);
     };
     $('#nmok', box).onclick = go;
@@ -493,14 +530,20 @@ function examById(id) { return (BANK.exams || []).find(e => e.id === id); }
 
 function buildExam(exam) {
   const r = rng(now() ^ Math.floor(Math.random() * 1e9));
+  if (exam.fixed && exam.fixed.length) {
+    const ids = exam.fixed.slice();
+    shuffle(ids, r);
+    return ids;
+  }
+  const inPaper = q => q.correct >= 0 && (exam.bai ? q.bai === exam.bai : q.bai !== 0);
   const ids = [];
   for (const t of Object.keys(exam.plan || {})) {
-    const pool = BANK.questions.filter(q => q.topic === t && !ids.includes(q.id)).map(q => q.id);
+    const pool = BANK.questions.filter(q => q.topic === t && inPaper(q) && !ids.includes(q.id)).map(q => q.id);
     shuffle(pool, r);
     ids.push(...pool.slice(0, exam.plan[t]));
   }
   if (ids.length < exam.actual) {
-    const rest = BANK.questions.filter(q => (exam.bai === 0 || q.bai === exam.bai) && !ids.includes(q.id)).map(q => q.id);
+    const rest = BANK.questions.filter(q => (exam.bai === 0 || q.bai === exam.bai) && inPaper(q) && !ids.includes(q.id)).map(q => q.id);
     shuffle(rest, r);
     ids.push(...rest.slice(0, exam.actual - ids.length));
   }
@@ -531,9 +574,74 @@ async function syncAttempt(a) {
     });
     const j = await r.json().catch(() => ({}));
     a.synced = r.ok && j.ok ? 'ok' : 'off';
+    if (r.ok && j.ok && j.id) a.serverId = j.id;
   } catch (e) { a.synced = 'off'; }
   const list = attempts(); const i = list.findIndex(x => x.id === a.id);
-  if (i >= 0) { list[i].synced = a.synced; save(K.a, list); }
+  if (i >= 0) { list[i].synced = a.synced; if (a.serverId) list[i].serverId = a.serverId; save(K.a, list); }
+}
+
+let pullingName = '';
+async function pullMyAttempts(name) {
+  if (!/^https?:$/.test(location.protocol) || !name) return 0;
+  try {
+    const r = await fetch('/api/my-attempts?name=' + encodeURIComponent(name) + '&limit=100', { cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok || !Array.isArray(j.attempts)) return 0;
+    const cur = attempts();
+    let added = 0;
+    for (const sa of j.attempts) {
+      const dup = cur.some(x =>
+        x.id === sa.id || x.serverId === sa.id ||
+        (Math.abs((x.at || 0) - (sa.at || 0)) < 120000 && x.examId === sa.examId && x.total === sa.total)
+      );
+      if (dup) continue;
+      const rows = (sa.answers || []).map(ans => {
+        const q = byId[ans.id];
+        return { qid: ans.id, c: ans.c, ok: !!ans.ok, correct: q ? q.correct : -1, topic: q ? q.topic : '' };
+      });
+      const topics = sa.topics || {};
+      if (!Object.keys(topics).length) {
+        rows.forEach(row => {
+          if (!row.topic) return;
+          const t = topics[row.topic] || (topics[row.topic] = { ok: 0, total: 0 });
+          t.total++; if (row.ok) t.ok++;
+        });
+      }
+      cur.push({
+        id: sa.id, serverId: sa.id, at: sa.at, examId: sa.examId, mode: sa.mode,
+        name: sa.name, ms: sa.ms || 0, right: sa.right, total: sa.total,
+        pct: sa.pct, pass: !!sa.pass, topics, rows, synced: 'ok'
+      });
+      added++;
+    }
+    if (added > 0) {
+      cur.sort((a, b) => (b.at || 0) - (a.at || 0));
+      save(K.a, cur.slice(0, 60));
+      const st = stats();
+      if (!Object.keys(st).length) {
+        cur.forEach(a => (a.rows || []).forEach(row => {
+          const item = st[row.qid] || (st[row.qid] = { ok: 0, bad: 0 });
+          if (row.ok) item.ok++; else item.bad++;
+          item.last = Math.max(item.last || 0, a.at || 0);
+        }));
+        save(K.s, st);
+      }
+    }
+    return added;
+  } catch (e) { return 0; }
+}
+
+function signOut() {
+  try {
+    localStorage.removeItem(K.p);
+    localStorage.removeItem(K.a);
+    localStorage.removeItem(K.s);
+    localStorage.removeItem(K.r);
+  } catch (e) {}
+  pullingName = '';
+  paintWho();
+  toast('Đã đăng xuất trên máy này');
+  route();
 }
 
 /* ------------------------------------------------------------------ views */
@@ -563,10 +671,74 @@ function examCardsHtml(list) {
   return BANK.exams.map(e => examCardHtml(e, best[e.id])).join('');
 }
 
+/* horizontal rails: one row per section so the page never turns into a long scroll */
+function railHtml(title, cardsHtml, opts) {
+  opts = opts || {};
+  const id = 'rail' + Math.random().toString(36).slice(2, 8);
+  return `<section class="rail">
+    <div class="rail-hd"><h2>${esc(title)}</h2>${opts.link ? `<a class="lnk" href="${opts.link}">${esc(opts.linkText || 'Xem tất cả')}</a>` : ''}
+      <div class="rail-btns"><button class="rail-btn" type="button" data-dir="-1" aria-label="Trượt sang trái">${IC.back}</button><button class="rail-btn" type="button" data-dir="1" aria-label="Trượt sang phải">${IC.arrow}</button></div>
+    </div>
+    <div class="rail-track${opts.trackClass ? ' ' + opts.trackClass : ''}" id="${id}">${cardsHtml}</div>
+  </section>`;
+}
+
+function wireRails() {
+  document.querySelectorAll('.rail').forEach(rail => {
+    const track = rail.querySelector('.rail-track');
+    if (!track || track.dataset.wired) return;
+    track.dataset.wired = '1';
+    const btns = rail.querySelectorAll('.rail-btn');
+    const upd = () => {
+      const max = track.scrollWidth - track.clientWidth;
+      rail.classList.toggle('no-overflow', max < 8);
+      if (btns[0]) btns[0].disabled = track.scrollLeft <= 2;
+      if (btns[1]) btns[1].disabled = track.scrollLeft >= max - 2;
+    };
+    btns.forEach(b => {
+      b.onclick = () => track.scrollBy({ left: Number(b.dataset.dir) * Math.max(240, track.clientWidth * 0.8), behavior: 'smooth' });
+    });
+    track.addEventListener('scroll', upd, { passive: true });
+    upd();
+  });
+}
+
+const BAI_LABEL = {1: 'Buổi 1', 2: 'Buổi 2', 3: 'Buổi 3', 0: 'Chuyên đề'};
+
+function topicCards() {
+  const st = stats();
+  return BANK.topics.map(t => {
+    const qs = BANK.questions.filter(q => q.topic === t.slug);
+    const official = qs.filter(q => /^[kd]/.test(q.id)).length;
+    let ok = 0, tot = 0;
+    qs.forEach(q => { const r = st[q.id]; if (r) { ok += r.ok; tot += r.ok + r.bad; } });
+    const m = pct(ok, tot);
+    const cls = tot === 0 ? '' : (m >= 80 ? '' : (m >= 50 ? 'mid' : 'low'));
+    return `<a class="trow card" href="#/luyen/${t.slug}">
+      <div class="tmeta">${BAI_LABEL[t.bai] || 'Chuyên đề'} · ${official} câu chính thức</div>
+      <div class="tname">${esc(t.name)}</div>
+      <div class="bar ${cls}" title="${tot ? m + '% đúng' : 'chưa có dữ liệu'}"><i style="width:${tot ? Math.max(3, m) : 0}%"></i></div>
+      <div class="right"><span class="btn sm">Luyện ${IC.arrow}</span></div>
+    </a>`;
+  }).join('');
+}
+
+function attemptCards(list) {
+  return list.map(a => `
+      <a class="attempt card" href="#/ket-qua/${a.id}">
+        <div class="an">${esc(examById(a.examId) ? examById(a.examId).title : 'Luyện tập')}${a.mode === 'practice' ? ' · luyện' : ''}</div>
+        <div class="ad">${fmtDate(a.at)} · ${a.right}/${a.total} câu</div>
+        <div class="pct">${a.pct}%</div>
+        <span class="tag ${a.pass ? 'ok' : 'no'}">${a.pass ? 'Đạt' : 'Chưa đạt'}</span>
+      </a>`).join('');
+}
+
 function topicGroups() {
   const st = stats();
-  return [1, 2, 3].map(bai => {
+  const groups = [[1, 'Buổi 1'], [2, 'Buổi 2'], [3, 'Buổi 3'], [0, 'Chuyên đề bổ sung']];
+  return groups.map(([bai, label]) => {
     const ts = BANK.topics.filter(t => t.bai === bai);
+    if (!ts.length) return '';
     const rows = ts.map(t => {
       const qs = BANK.questions.filter(q => q.topic === t.slug);
       let ok = 0, tot = 0;
@@ -579,7 +751,8 @@ function topicGroups() {
         <div class="right"><a class="btn sm" href="#/luyen/${t.slug}">Luyện</a></div>
       </div>`;
     }).join('');
-    return `<div class="bai-hd">Buổi ${bai}</div>${rows}`;
+    const buoiLink = bai ? `<a class="lnk" href="#/luyen-buoi/${bai}">Luyện cả buổi</a>` : '';
+    return `<div class="bai-hd"><span>${label}</span>${buoiLink}</div>${rows}`;
   }).join('');
 }
 
@@ -597,7 +770,7 @@ function viewHome() {
       <div>
         <div class="eyebrow">Manulife Initial Training · 3 buổi</div>
         <h1>Học chắc từng phần trước khi vào lớp.</h1>
-        <p>Ngân hàng câu hỏi bám sát slide MIT, có giải thích và số slide nguồn. Thi thử theo buổi hoặc làm đề tổng hợp.</p>
+        <p>Ngân hàng câu hỏi bám sát slide MIT, có giải thích và số slide nguồn. Thi thử theo buổi, theo 20 đề ôn tập tháng 12/2024, hoặc đề tổng hợp.</p>
       </div>
       <div class="fig"><b>${BANK.questions.length}</b><span>câu hỏi</span></div>
     </section>
@@ -612,35 +785,57 @@ function viewHome() {
       <div class="stat"><b>${done}</b><span>câu đã làm</span></div>
       <div class="stat"><b>${list.length ? Math.max(...list.filter(a => a.mode === 'exam').map(a => a.pct), 0) + '%' : '-'}</b><span>điểm cao nhất</span></div>
     </div>
-    <h2 class="sec">Thi thử</h2>
-    <p class="hint">Đề trộn ngẫu nhiên trong từng chủ đề, chấm theo thang 100, đạt từ ${BANK.exams[0] ? BANK.exams[0].pass : 80}%.</p>
-    <p class="swipe">Vuốt ngang để xem các đề.</p>
-    <div class="exams">${examCards}</div>
-    <div class="secRow"><h2>Luyện theo chủ đề</h2><a class="lnk" href="#/tra-cuu">Xem toàn bộ câu hỏi</a></div>
-    <div class="topics">${groups}</div>
-    <div class="secRow"><h2>Gần đây</h2>${list.length ? '<a class="lnk" href="#/tien-do">Tất cả</a>' : ''}</div>
-    <div class="recent">${recent.length ? recent.map(a => `
-      <a class="attempt" href="#/ket-qua/${a.id}">
-        <div><div class="an">${esc(examById(a.examId) ? examById(a.examId).title : 'Luyện tập')}${a.mode === 'practice' ? ' · luyện' : ''}</div>
-        <div class="ad">${fmtDate(a.at)} · ${a.right}/${a.total} câu</div></div>
-        <div class="pct">${a.pct}%</div>
-        <span class="tag ${a.pass ? 'ok' : 'no'}">${a.pass ? 'Đạt' : 'Chưa đạt'}</span>
-      </a>`).join('') : '<div class="empty">Chưa có lần làm nào. Bắt đầu bằng một đề thi thử.</div>'}</div>`;
+    ${railHtml('Thi thử', examCards, { link: '#/thi', linkText: 'Tất cả ' + BANK.exams.length + ' đề', trackClass: 'exams' })}
+    ${railHtml('Luyện theo chủ đề', topicCards(), { link: '#/luyen', linkText: 'Theo buổi' })}
+    ${(BANK.rightsDuties && BANK.rightsDuties.sets && BANK.rightsDuties.sets.length) ? `
+    <div class="banner" style="margin-bottom:12px">
+      <div>
+        <div class="bt">Phân loại Quyền và Nghĩa vụ</div>
+        <div class="bh">Ghép nhanh hành vi vào đúng ô Quyền hoặc Nghĩa vụ của DNBH, Bên mua BH và Đại lý BH (Điều 20, 21, 128, 129).</div>
+      </div>
+      <a class="btn pri" href="#/quyen-nghia-vu">Luyện ghép ${IC.arrow}</a>
+    </div>` : ''}
+    <div class="banner">
+      <div>
+        <div class="bt">Đấu trường lớp học</div>
+        <div class="bh">Trắc nghiệm trực tiếp trên lớp: người dẫn mở phiên, học viên vào bằng mã PIN hoặc mã QR và trả lời trên điện thoại.</div>
+      </div>
+      <a class="btn pri" href="/quiz">Mở đấu trường ${IC.arrow}</a>
+    </div>
+    ${recent.length ? railHtml('Gần đây', attemptCards(recent), { link: '#/tien-do', linkText: 'Tất cả' }) : ''}`;
+  wireRails();
 }
 
 function viewExamList() {
   setNav('exam');
   const list = attempts();
+  const isDe = e => /^de\d+/.test(e.id);
+  const best = {};
+  list.forEach(a => { if (a.mode === 'exam' && (!best[a.examId] || a.pct > best[a.examId])) best[a.examId] = a.pct; });
+  const cards = set => set.map(e => examCardHtml(e, best[e.id])).join('');
+  const base = BANK.exams.filter(e => !isDe(e));
+  const des = BANK.exams.filter(isDe);
   app.innerHTML = `
     <a class="btn sm ghost" href="#/">${IC.back} Trang chủ</a>
     <h1 style="font-size:24px;margin:12px 0 6px">Thi thử</h1>
-    <p class="hint" style="margin-bottom:14px">Bốn đề, chấm theo thang 100. Đề trộn câu theo chủ đề nên mỗi lần làm lại khác nhau.</p>
-    <div class="exams">${examCardsHtml(list)}</div>
+    <p class="hint" style="margin-bottom:14px">20 đề tham khảo giữ nguyên bộ câu gốc. Chấm thang 100, đạt từ ${BANK.exams[0] ? BANK.exams[0].pass : 80}%.</p>
+    ${base.length ? railHtml('Đề theo buổi', cards(base), { trackClass: 'exams' }) : ''}
+    ${railHtml('Đề tham khảo 12/2024', cards(des), { trackClass: 'exams' })}
     <div class="panel" style="margin-top:14px">
       <h3>Trước khi thi</h3>
       <p class="hint">Không xem đáp án trong lúc làm. Hết giờ tự nộp. Sau khi nộp, xem lại từng câu kèm giải thích và số slide.</p>
       <div class="actions"><a class="btn" href="#/tra-cuu">Tra cứu câu hỏi</a><a class="btn ghost" href="#/luyen">Luyện trước</a></div>
     </div>`;
+  wireRails();
+}
+
+function viewPracticeBuoi(bai) {
+  setNav('practice');
+  const pool = BANK.questions.filter(q => q.bai === bai);
+  const official = pool.filter(q => /^[kd]/.test(q.id)).map(q => q.id);
+  const authored = pool.filter(q => /^b/.test(q.id)).map(q => q.id);
+  const ids = official.length >= 6 ? official : official.concat(authored);
+  startPractice(ids, 'Luyện cả buổi ' + bai);
 }
 
 function viewPracticeList() {
@@ -649,6 +844,15 @@ function viewPracticeList() {
     <a class="btn sm ghost" href="#/">${IC.back} Trang chủ</a>
     <h1 style="font-size:24px;margin:12px 0 6px">Luyện theo chủ đề</h1>
     <p class="hint" style="margin-bottom:14px">Mỗi vòng 10 câu, trả lời xong thấy ngay đáp án và giải thích. Câu từng sai được ưu tiên xuất hiện lại.</p>
+    ${(BANK.rightsDuties && BANK.rightsDuties.sets && BANK.rightsDuties.sets.length) ? `
+    <div class="panel" style="margin-bottom:14px">
+      <h3>Phân loại Quyền và Nghĩa vụ (Luật KDBH)</h3>
+      <p class="hint" style="margin:0 0 10px">Chọn nhanh xem hành vi thuộc Quyền hay Nghĩa vụ, và của bên nào.</p>
+      <div class="actions" style="margin-top:0">
+        <a class="btn pri" href="#/quyen-nghia-vu/hd">Hợp đồng BH (Điều 20, 21)</a>
+        <a class="btn ghost" href="#/quyen-nghia-vu/dl">Đại lý BH (Điều 128, 129)</a>
+      </div>
+    </div>` : ''}
     <div class="topics">${topicGroups()}</div>
     <div class="actions"><a class="btn" href="#/tra-cuu">Tra cứu toàn bộ câu hỏi</a><a class="btn ghost" href="#/thi">Thi thử</a></div>`;
 }
@@ -740,7 +944,7 @@ function viewRunner(id) {
       <div class="qtext">${esc(qq.q)}</div>
       <div class="opts" id="opts">${qq.a.map((t, i) => `
         <button class="opt" type="button" data-i="${i}" aria-pressed="${pick === i}">
-          <span class="let">${'ABCD'[i]}</span><span>${esc(t)}</span>
+          <span class="let">${'ABCDE'[i]}</span><span>${esc(t)}</span>
         </button>`).join('')}</div>
       <div class="qfoot">
         <button class="btn sm" id="prev" type="button" ${idx === 0 ? 'disabled' : ''}>${IC.back}<span class="lbl mini">Câu trước</span></button>
@@ -862,8 +1066,8 @@ function viewResult(aid, mode) {
       const q = byId[r.qid];
       return `<div class="rv">
         <div class="rq">${esc(q.q)}</div>
-        <div class="line your">Bạn chọn: <b>${r.c < 0 ? 'bỏ trống' : 'ABCD'[r.c] + '. ' + esc(q.a[r.c])}</b></div>
-        <div class="line right">Đáp án: <b>${'ABCD'[r.correct]}. ${esc(q.a[r.correct])}</b></div>
+        <div class="line your">Bạn chọn: <b>${r.c < 0 ? 'bỏ trống' : 'ABCDE'[r.c] + '. ' + esc(q.a[r.c])}</b></div>
+        <div class="line right">Đáp án: <b>${'ABCDE'[r.correct]}. ${esc(q.a[r.correct])}</b></div>
         <div class="ex">${esc(q.explain)}</div>
         <div class="src">${esc(q.src)}</div>
       </div>`;
@@ -881,7 +1085,13 @@ function viewPractice(slug) {
   setNav('practice');
   const topic = BANK.topics.find(t => t.slug === slug);
   if (!topic) { location.hash = '#/'; return; }
-  startPractice(BANK.questions.filter(q => q.topic === slug).map(q => q.id), topic.name);
+  /* Practice draws from the official questions first: k = slide CÂU HỎI,
+     d = 20 đề 12/2024. The authored b items only top up a short pool. */
+  const pool = BANK.questions.filter(q => q.topic === slug);
+  const official = pool.filter(q => /^[kd]/.test(q.id)).map(q => q.id);
+  const authored = pool.filter(q => /^b/.test(q.id)).map(q => q.id);
+  const ids = official.length >= 6 ? official : official.concat(authored);
+  startPractice(ids, topic.name);
 }
 
 let pr = null;
@@ -896,13 +1106,16 @@ function startPractice(ids, title) {
     const wb = (sb.bad * 2 + (sb.ok + sb.bad === 0 ? 1 : 0)) - sb.ok;
     return wb - wa;
   });
-  pr = {ids: pool.slice(0, 10), idx: 0, picks: {}, revealed: false, title, right: 0, wrong: []};
+  pr = {ids: pool.slice(0, 10), idx: 0, picks: {}, self: {}, revealed: false, title, right: 0, wrong: []};
   document.body.classList.add('round');
   paintPractice();
 }
 
 function paintPractice() {
   const q = byId[pr.ids[pr.idx]], pick = pr.picks[q.id], done = pr.revealed;
+  /* Official slide questions without a key in any source file (correct = -1)
+     are not graded by the app: the learner marks the answer themselves. */
+  const keyed = q.correct >= 0;
   app.innerHTML = `
     <a class="btn sm ghost" href="#/">${IC.back} Trang chủ</a>
     <div class="pbar2" style="margin-top:12px"><span>${esc(pr.title)}</span><span class="bar"><i style="width:${(pr.idx + (done ? 1 : 0)) * 100 / pr.ids.length}%"></i></span><span>${pr.idx + 1}/${pr.ids.length}</span></div>
@@ -911,34 +1124,47 @@ function paintPractice() {
       <div class="qtext">${esc(q.q)}</div>
       <div class="opts" id="opts">${q.a.map((t, i) => {
         const cls = ['opt'];
-        if (done) { if (i === q.correct) cls.push('ok'); else if (i === pick) cls.push('no'); }
+        if (done && keyed) { if (i === q.correct) cls.push('ok'); else if (i === pick) cls.push('no'); }
         return `<button class="${cls.join(' ')}" type="button" data-i="${i}" aria-pressed="${pick === i}" ${done ? 'disabled' : ''}>
-          <span class="let">${'ABCD'[i]}</span><span>${esc(t)}</span>
-          ${done && i === q.correct ? '<span class="mk">' + IC.check + '</span>' : ''}
-          ${done && i === pick && i !== q.correct ? '<span class="mk">' + IC.x + '</span>' : ''}
+          <span class="let">${'ABCDE'[i]}</span><span>${esc(t)}</span>
+          ${done && keyed && i === q.correct ? '<span class="mk">' + IC.check + '</span>' : ''}
+          ${done && i === pick && (!keyed || i !== q.correct) ? '<span class="mk">' + IC.x + '</span>' : ''}
         </button>`;
       }).join('')}</div>
       <div id="fb"></div>
       <div class="qfoot">
         <span class="hint" style="margin:0">Đúng liên tiếp: <b>${pr.right}</b></span>
         <span class="sp"></span>
-        <button class="btn pri sm" id="next" type="button" ${done ? '' : 'disabled'}>${pr.idx === pr.ids.length - 1 ? 'Xem kết quả' : 'Câu tiếp'} ${IC.arrow}</button>
+        <button class="btn pri sm" id="next" type="button" ${done && (keyed || pr.self[q.id] !== undefined) ? '' : 'disabled'}>${pr.idx === pr.ids.length - 1 ? 'Xem kết quả' : 'Câu tiếp'} ${IC.arrow}</button>
       </div>
     </div>`;
-  if (done) {
+  if (done && keyed) {
     $('#fb').innerHTML = `<div class="feedback ${pick === q.correct ? 'ok' : 'no'}">
       <h3>${pick === q.correct ? 'Đúng' : 'Chưa đúng'}</h3>
       <p>${esc(q.explain)}</p>
       <div class="src">${esc(q.src)}</div></div>`;
+  } else if (done && !keyed) {
+    const marked = pr.self[q.id];
+    $('#fb').innerHTML = `<div class="feedback ${marked === undefined ? '' : (marked ? 'ok' : 'no')}">
+      <h3>${marked === undefined ? 'Tự đánh giá câu này' : (marked ? 'Đã ghi: đúng' : 'Đã ghi: sai')}</h3>
+      <p>${esc(q.explain)}</p>
+      <div class="src">${esc(q.src)}</div>
+      <div class="actions" style="margin-top:10px">${marked === undefined ? '<button class="btn sm" id="selfOk" type="button">Tôi trả lời đúng</button><button class="btn ghost sm" id="selfNo" type="button">Tôi trả lời sai</button>' : ''}</div></div>`;
+    if (marked === undefined) {
+      $('#selfOk').onclick = () => { pr.self[q.id] = true; markItem(q.id, true); pr.right++; paintPractice(); };
+      $('#selfNo').onclick = () => { pr.self[q.id] = false; markItem(q.id, false); pr.wrong.push(q.id); paintPractice(); };
+    }
   }
   $('#opts').addEventListener('click', ev => {
     if (pr.revealed) return;
     const b = ev.target.closest('.opt'); if (!b) return;
     const i = Number(b.dataset.i);
     pr.picks[q.id] = i; pr.revealed = true;
-    const ok = i === q.correct;
-    markItem(q.id, ok);
-    if (ok) pr.right++; else pr.wrong.push(q.id);
+    if (keyed) {
+      const ok = i === q.correct;
+      markItem(q.id, ok);
+      if (ok) pr.right++; else pr.wrong.push(q.id);
+    }
     paintPractice();
   });
   $('#next').onclick = () => {
@@ -1000,9 +1226,15 @@ function viewProgress() {
     return `<div class="kv"><span>${esc(t.name)}<br><span style="color:var(--muted);font-size:12px">${tot ? tot + ' lượt' : 'chưa làm'}</span></span>
       <span style="display:flex;align-items:center;gap:8px"><span class="bar ${cls}" style="width:90px"><i style="width:${tot ? Math.max(3, m) : 0}%"></i></span><b style="min-width:38px;text-align:right">${tot ? m + '%' : '-'}</b></span></div>`;
   }).join('');
+  const whoName = (profile().name || '').trim();
   app.innerHTML = `
-    <h1 style="font-size:24px;margin:4px 0 6px">Tiến độ của bạn</h1>
-    <p class="hint" style="margin-bottom:14px">Tính trên mọi lần làm bài trên máy này. Đăng nhập cùng tên trên máy khác sẽ không tự đồng bộ tiến độ.</p>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 6px">
+      <h1 style="font-size:24px;margin:0">Tiến độ của bạn</h1>
+      ${whoName
+        ? `<button class="btn sm ghost" id="pr-out" type="button">Đăng xuất (${esc(whoName)})</button>`
+        : `<button class="btn sm pri" id="pr-in" type="button">Đăng nhập xem bài cũ</button>`}
+    </div>
+    <p class="hint" style="margin-bottom:14px">Điểm và lịch sử câu đúng/sai được đồng bộ theo tên trên máy chủ. Đăng xuất rồi nhập lại đúng tên vẫn xem lại được.</p>
     <div class="stats" style="margin-top:0">
       <div class="stat"><b>${totalDone}</b><span>câu đã làm</span></div>
       <div class="stat"><b>${pct(totalOk, totalDone)}%</b><span>tỉ lệ đúng</span></div>
@@ -1018,6 +1250,14 @@ function viewProgress() {
           <b>${a.pct}%</b>
         </a>`).join('') : '<div class="empty">Chưa có lần nào.</div>'}</div>
     </div>`;
+  if ($('#pr-out')) $('#pr-out').onclick = signOut;
+  if ($('#pr-in')) $('#pr-in').onclick = () => askName(() => viewProgress());
+  if (whoName && pullingName !== whoName) {
+    pullingName = whoName;
+    pullMyAttempts(whoName).then(n => {
+      if (n > 0 && document.body.dataset.view === 'progress') viewProgress();
+    });
+  }
 }
 
 function viewBank() {
@@ -1043,7 +1283,7 @@ function viewBank() {
     $('#qlist').innerHTML = arr.length ? `<div class="qbank">${arr.map(q => `
       <details><summary>${esc(q.q)}</summary>
         <div class="body">
-          ${q.a.map((o, i) => `<div class="o ${i === q.correct ? 'c' : ''}">${'ABCD'[i]}. ${esc(o)}${i === q.correct ? ' (đáp án)' : ''}</div>`).join('')}
+          ${q.a.map((o, i) => `<div class="o ${i === q.correct ? 'c' : ''}">${'ABCDE'[i]}. ${esc(o)}${i === q.correct ? ' (đáp án)' : ''}</div>`).join('')}
           <div class="ex">${esc(q.explain)}</div>
           <div class="src">${esc(q.src)} · ${esc(topicName(q.topic))}</div>
         </div>
@@ -1060,6 +1300,124 @@ function viewBank() {
       paint();
     };
   });
+  paint();
+}
+
+function viewRightsDuties(setId, customCards) {
+  setNav('practice');
+  const rd = BANK.rightsDuties;
+  if (!rd || !rd.sets || !rd.cards) { location.hash = '#/luyen'; return; }
+  if (!setId) {
+    app.innerHTML = `
+      <a class="btn sm ghost" href="#/luyen">${IC.back} Luyện tập</a>
+      <h1 style="font-size:24px;margin:12px 0 6px">Phân loại Quyền và Nghĩa vụ</h1>
+      <p class="hint" style="margin-bottom:14px">Chạm chọn đúng ô Quyền hoặc Nghĩa vụ và đúng chủ thể theo Luật KDBH 2022.</p>
+      <div class="grid2">
+        ${rd.sets.map(s => {
+          const n = rd.cards.filter(c => c.set === s.id).length;
+          return `<div class="panel">
+            <h3>${esc(s.title)}</h3>
+            <p class="hint" style="margin:0 0 12px">${esc(s.sub)} (${n} thẻ).</p>
+            <div class="actions" style="margin-top:0">
+              <a class="btn pri" href="#/quyen-nghia-vu/${esc(s.id)}">Chơi vòng 12 thẻ</a>
+              <a class="btn ghost" href="#/quyen-nghia-vu/${esc(s.id)}?all=1">Tất cả ${n} thẻ</a>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+    return;
+  }
+  const meta = rd.sets.find(s => s.id === setId);
+  if (!meta) { location.hash = '#/quyen-nghia-vu'; return; }
+  const allMode = location.hash.includes('all=1');
+  const pool = customCards || shuffle(rd.cards.filter(c => c.set === setId), Math.random);
+  const cards = customCards ? pool : (allMode ? pool : pool.slice(0, 12));
+  document.body.classList.add('round');
+  let i = 0, right = 0, streak = 0, bestStreak = 0;
+  const wrong = [];
+  const labelFor = (party, kind) => {
+    const pObj = meta.parties.find(p => p.id === party);
+    return (kind === 'right' ? 'Quyền của ' : 'Nghĩa vụ của ') + (pObj ? pObj.label : party);
+  };
+  const cells = [
+    { party: meta.parties[0].id, kind: 'right', kLbl: 'Quyền', pLbl: meta.parties[0].label, cls: '' },
+    { party: meta.parties[1].id, kind: 'right', kLbl: 'Quyền', pLbl: meta.parties[1].label, cls: '' },
+    { party: meta.parties[0].id, kind: 'duty', kLbl: 'Nghĩa vụ', pLbl: meta.parties[0].label, cls: 'duty' },
+    { party: meta.parties[1].id, kind: 'duty', kLbl: 'Nghĩa vụ', pLbl: meta.parties[1].label, cls: 'duty' }
+  ];
+
+  function paint() {
+    if (i >= cards.length) {
+      document.body.classList.remove('round');
+      const pct = Math.round(right * 100 / cards.length);
+      app.innerHTML = `
+        <div class="card">
+          <div class="eyebrow" style="color:var(--muted)">${esc(meta.title)}</div>
+          <h1>Hoàn thành: ${right}/${cards.length} thẻ (${pct}%)</h1>
+          <p class="lead">Chuỗi đúng liên tiếp cao nhất: <b>${bestStreak}</b>.</p>
+          <div class="actions">
+            ${wrong.length ? `<button class="btn pri" id="rd-redo">Làm lại ${wrong.length} thẻ nhầm</button>` : ''}
+            <button class="btn ${wrong.length ? 'ghost' : 'pri'}" id="rd-again">Vòng mới 12 thẻ</button>
+            <a class="btn ghost" href="#/quyen-nghia-vu">Đổi bộ khác</a>
+          </div>
+        </div>
+        ${wrong.length ? `<div class="panel" style="margin-top:12px"><h3>Các thẻ cần nhớ lại</h3>
+          ${wrong.map(c => `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
+            <div style="font-weight:700;font-size:14px">${esc(c.text)}</div>
+            <div style="color:#00733C;font-weight:700;font-size:13px;margin-top:4px">${esc(labelFor(c.party, c.kind))}</div>
+            <div style="font-size:13px;color:var(--muted);margin-top:3px">${esc(c.explain)} (${esc(c.ref)})</div>
+          </div>`).join('')}
+        </div>` : ''}`;
+      if ($('#rd-redo')) $('#rd-redo').onclick = () => viewRightsDuties(setId, wrong.slice());
+      $('#rd-again').onclick = () => viewRightsDuties(setId);
+      return;
+    }
+    const c = cards[i];
+    const w = Math.round((i + 1) * 100 / cards.length);
+    app.innerHTML = `
+      <div class="pbar2">
+        <a class="btn sm ghost" href="#/quyen-nghia-vu">Thoát</a>
+        <span>Thẻ ${i + 1}/${cards.length}</span>
+        <div class="bar"><i style="width:${w}%"></i></div>
+        <span>Chuỗi: ${streak}</span>
+      </div>
+      <div class="rd-card">
+        <div class="eyebrow" style="color:var(--muted)">${esc(meta.title)}</div>
+        <div class="rd-stmt">${esc(c.text)}</div>
+        <div class="rd-grid" id="rd-grid">
+          ${cells.map((cell, idx) => `<button type="button" class="rd-btn ${cell.cls}" data-idx="${idx}" data-party="${esc(cell.party)}" data-kind="${esc(cell.kind)}">
+            <span class="rd-k">${esc(cell.kLbl)}</span>
+            <span class="rd-p">${esc(cell.pLbl)}</span>
+          </button>`).join('')}
+        </div>
+      </div>
+      <div id="rd-fb"></div>`;
+    app.querySelectorAll('#rd-grid .rd-btn').forEach(b => {
+      b.onclick = () => {
+        const pickParty = b.dataset.party;
+        const pickKind = b.dataset.kind;
+        const ok = (pickParty === c.party && pickKind === c.kind);
+        if (ok) { right++; streak++; if (streak > bestStreak) bestStreak = streak; }
+        else { streak = 0; wrong.push(c); }
+        app.querySelectorAll('#rd-grid .rd-btn').forEach(btn => {
+          btn.disabled = true;
+          const isTrue = btn.dataset.party === c.party && btn.dataset.kind === c.kind;
+          if (isTrue) btn.classList.add('ok');
+          else if (btn === b && !ok) btn.classList.add('no');
+        });
+        $('#rd-fb').innerHTML = `
+          <div class="feedback ${ok ? 'ok' : 'no'}">
+            <h3>${ok ? 'Chính xác' : 'Chưa đúng: ' + esc(labelFor(c.party, c.kind))}</h3>
+            <p>${esc(c.explain)}</p>
+            <div class="src">${esc(c.ref)}</div>
+          </div>
+          <div class="actions">
+            <button class="btn pri" id="rd-next">${i + 1 < cards.length ? 'Thẻ tiếp theo' : 'Xem kết quả'} ${IC.arrow}</button>
+          </div>`;
+        $('#rd-next').onclick = () => { i++; paint(); };
+      };
+    });
+  }
   paint();
 }
 
@@ -1080,6 +1438,8 @@ function route() {
   if (p[0] === 'lam-bai' && p[1]) return viewRunner(p[1]);
   if (p[0] === 'ket-qua' && p[1]) return viewResult(p[1], p[2]);
   if (p[0] === 'luyen') return p[1] ? viewPractice(p[1]) : viewPracticeList();
+  if (p[0] === 'luyen-buoi' && p[1]) return viewPracticeBuoi(Number(p[1]));
+  if (p[0] === 'quyen-nghia-vu') return viewRightsDuties(p[1]);
   if (p[0] === 'on-tap' && p[1]) return viewReview(p[1]);
   if (p[0] === 'tien-do') return viewProgress();
   if (p[0] === 'tra-cuu') return viewBank();

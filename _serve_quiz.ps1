@@ -3,7 +3,7 @@
 #   - cloudflared quick tunnel -> https://<random>.trycloudflare.com
 # Detached (Start-Process) so both survive Hermes task/session rotation.
 # Re-runnable: skips each piece if already up. Logs in %TEMP%.
-$proj = 'C:\Users\Laptop K1\Documents\ManulifeQuiz'
+$proj = $PSScriptRoot
 $cf   = 'C:\Program Files (x86)\cloudflared\cloudflared.exe'
 $tmp  = 'C:\Users\Laptop K1\AppData\Local\Temp'
 $node = (Get-Command node -ErrorAction Stop).Source

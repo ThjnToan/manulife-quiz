@@ -4,8 +4,9 @@
  * Zero runtime deps except `qrcode` (used only to render the join-link QR).
  *
  * API
- *   GET  /                        -> index.html
- *   GET  /learn                   -> learn.html (self-study platform)
+ *   GET  /                        -> learn.html (MIT self-study, the home app)
+ *   GET  /learn                   -> learn.html (kept for old links)
+ *   GET  /quiz                    -> index.html (live class quiz, a feature)
  *   GET  /dashboard               -> dashboard.html (trainer view)
  *   GET  /bank.json               -> question bank
  *   GET  /api/health              -> {ok, games}
@@ -71,18 +72,98 @@ function loadQuestions() {
   });
 }
 
-/* --------------------------------------------------------------------- game */
+/* -------------------------------------------------------------------- game */
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+function selectBankQuestions(opts) {
+  const bank = loadBank();
+  if (!bank || !Array.isArray(bank.questions) || bank.questions.length === 0) {
+    throw new Error('bank.json not available');
+  }
+  let pool = bank.questions.filter(q =>
+    q && typeof q.q === 'string' && q.q.trim() &&
+    Array.isArray(q.a) && q.a.length === 4 &&
+    Number.isInteger(q.correct) && q.correct >= 0 && q.correct <= 3
+  );
+  if (opts && opts.bai !== undefined && opts.bai !== null && opts.bai !== '' && opts.bai !== 'all') {
+    const bNum = Number(opts.bai);
+    if (Number.isInteger(bNum)) pool = pool.filter(q => q.bai === bNum);
+  }
+  if (opts && typeof opts.topic === 'string' && opts.topic && opts.topic !== 'all') {
+    pool = pool.filter(q => q.topic === opts.topic);
+  }
+  if (pool.length === 0) throw new Error('no questions match filter');
+
+  const official = shuffle(pool.filter(q => typeof q.id === 'string' && (q.id[0] === 'k' || q.id[0] === 'd')));
+  const fallback = shuffle(pool.filter(q => !(typeof q.id === 'string' && (q.id[0] === 'k' || q.id[0] === 'd'))));
+  const limit = Math.max(1, Math.min(50, Number(opts && opts.count) || 10));
+  return official.concat(fallback).slice(0, limit).map(q => ({
+    id: q.id || null,
+    q: q.q.trim(),
+    qEn: null,
+    a: q.a.map(String),
+    aEn: null,
+    correct: q.correct,
+    explain: (typeof q.explain === 'string' && q.explain.trim()) ? q.explain.trim() : null,
+    src: (typeof q.src === 'string' && q.src.trim()) ? q.src.trim() : null,
+    time: 0
+  }));
+}
+
+function quizSourcesInfo() {
+  let defaultCount = 0;
+  try { defaultCount = loadQuestions().length; } catch (e) {}
+  const bank = loadBank();
+  if (!bank || !Array.isArray(bank.questions)) {
+    return { ok: true, defaultCount, hasBank: false, totalBank: 0, buoiCounts: {}, topics: [] };
+  }
+  const buoiCounts = {};
+  const topicCounts = {};
+  for (const q of bank.questions) {
+    const b = String(q.bai);
+    buoiCounts[b] = (buoiCounts[b] || 0) + 1;
+    if (q.topic) topicCounts[q.topic] = (topicCounts[q.topic] || 0) + 1;
+  }
+  const topics = (Array.isArray(bank.topics) ? bank.topics : []).map(t => ({
+    slug: t.slug,
+    name: t.name,
+    bai: t.bai,
+    count: topicCounts[t.slug] || 0
+  }));
+  return {
+    ok: true,
+    defaultCount,
+    hasBank: bank.questions.length > 0,
+    totalBank: bank.questions.length,
+    buoiCounts,
+    topics
+  };
+}
+
 function makePin() {
   let pin;
   do { pin = String(1000 + Math.floor(Math.random() * 9000)); } while (games.has(pin));
   return pin;
 }
 
-function newGame() {
+function newGame(opts) {
+  const useBank = opts && opts.source === 'bank';
+  const questions = useBank ? selectBankQuestions(opts) : loadQuestions();
+  const meta = useBank
+    ? { source: 'bank', bai: (opts.bai !== undefined && opts.bai !== null && opts.bai !== '') ? String(opts.bai) : 'all', topic: opts.topic || 'all' }
+    : { source: 'default' };
   const g = {
     pin: makePin(), hostToken: tok(),
     phase: 'lobby', qIndex: -1,
-    questions: loadQuestions(),
+    questions,
+    meta,
     duration: 20,
     players: new Map(),            // token -> {name, score, streak, answers:{}}
     qStart: 0, qEnd: 0, submitted: 0, ver: 0,
@@ -270,12 +351,19 @@ function stateFor(g, role, token) {
         const a = p.answers[qi];
         if (a && a.c >= 0) counts[a.c] += 1;
       }
-      host.q = { q: q.q, qEn: q.qEn, a: q.a, aEn: q.aEn, correct: q.correct, counts };
+      host.q = {
+        q: q.q, qEn: q.qEn, a: q.a, aEn: q.aEn, correct: q.correct, counts,
+        explain: g.phase === 'reveal' ? (q.explain || null) : null,
+        src: g.phase === 'reveal' ? (q.src || null) : null
+      };
       host.answered = g.submitted;
       host.deadline = g.phase === 'question' ? g.qEnd : null;
     }
     if (g.phase === 'board' || g.phase === 'final') host.board = publicRows(g, token).rows;
-    if (g.phase === 'lobby') host.lan = lanUrls();   // same-Wi-Fi join links
+    if (g.phase === 'lobby') {
+      host.lan = lanUrls();   // same-Wi-Fi join links
+      host.meta = g.meta || { source: 'default' };
+    }
     return host;
   }
 
@@ -289,7 +377,9 @@ function stateFor(g, role, token) {
     // `correct` ONLY leaves the server once the question is revealed.
     out.q = {
       q: q.q, qEn: q.qEn, a: q.a, aEn: q.aEn,
-      correct: g.phase === 'question' ? null : q.correct
+      correct: g.phase === 'question' ? null : q.correct,
+      explain: g.phase === 'reveal' ? (q.explain || null) : null,
+      src: g.phase === 'reveal' ? (q.src || null) : null
     };
     out.deadline = g.phase === 'question' ? g.qEnd : null;
     if (g.phase === 'reveal' && p.answers[qi]) {
@@ -429,6 +519,50 @@ function loadBank() {
  * submissions never blocks the event loop on fs.appendFileSync. */
 let attemptRows = [];
 let attemptStream = null;
+const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '');
+const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
+const UPSTASH_KEY = process.env.UPSTASH_ATTEMPTS_KEY || 'manulife_quiz:attempts';
+const hasUpstash = Boolean(UPSTASH_URL && UPSTASH_TOKEN);
+
+async function upstashCall(endpoint, body) {
+  const r = await fetch(UPSTASH_URL + endpoint, {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + UPSTASH_TOKEN,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error('upstash HTTP ' + r.status);
+  return r.json();
+}
+
+async function loadUpstashAttempts() {
+  try {
+    const res = await upstashCall('', ['LRANGE', UPSTASH_KEY, 0, MAX_ATTEMPTS - 1]);
+    const list = Array.isArray(res && res.result) ? res.result : [];
+    const seen = new Set(attemptRows.map(r => r.id));
+    let added = 0;
+    for (const raw of list) {
+      try {
+        const r = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (r && r.id && typeof r.at === 'number' && typeof r.pct === 'number' && typeof r.name === 'string' && !seen.has(r.id)) {
+          seen.add(r.id);
+          attemptRows.push(r);
+          added++;
+        }
+      } catch (e) {}
+    }
+    if (added > 0) {
+      attemptRows.sort((a, b) => b.at - a.at);
+      if (attemptRows.length > MAX_ATTEMPTS) attemptRows.length = MAX_ATTEMPTS;
+    }
+    console.log('upstash loaded ' + list.length + ' attempts (merged +' + added + ')');
+  } catch (e) {
+    console.error('upstash load failed:', e.message);
+  }
+}
+
 function loadAttemptStore() {
   try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (e) {}
   let raw = '';
@@ -445,6 +579,7 @@ function loadAttemptStore() {
   }
   rows.sort((a, b) => b.at - a.at);
   attemptRows = rows.slice(0, MAX_ATTEMPTS);
+  if (hasUpstash) loadUpstashAttempts();
 }
 function recordAttempt(rec) {
   attemptRows.unshift(rec);
@@ -460,6 +595,12 @@ function recordAttempt(rec) {
     attemptStream.write(JSON.stringify(rec) + '\n');
   } catch (e) {
     console.error('attempt write failed:', e.message);
+  }
+  if (hasUpstash) {
+    upstashCall('/pipeline', [
+      ['LPUSH', UPSTASH_KEY, JSON.stringify(rec)],
+      ['LTRIM', UPSTASH_KEY, 0, MAX_ATTEMPTS - 1]
+    ]).catch(e => console.error('upstash write failed:', e.message));
   }
 }
 function readAttempts(limit) {
@@ -488,7 +629,7 @@ function gradeAttempt(body) {
     if (!q) continue;
     seen.add(id);
     const c = Number.isInteger(a && a.c) ? a.c : -1;
-    if (!(c >= 0 && c <= 3)) { rows.push({ id, c: -1, correct: q.correct, ok: false, topic: q.topic }); continue; }
+    if (!(c >= 0 && c < q.a.length)) { rows.push({ id, c: -1, correct: q.correct, ok: false, topic: q.topic }); continue; }
     rows.push({ id, c, correct: q.correct, ok: c === q.correct, topic: q.topic });
   }
   if (!rows.length) return { st: 400, err: 'answers' };
@@ -530,9 +671,9 @@ function aggregateStats(rows) {
     }
     const e = ex[a.examId] || (ex[a.examId] = { examId: a.examId, title: examLabel(a.examId), n: 0, sum: 0, passed: 0 });
     e.n += 1; e.sum += a.pct; if (a.pass) e.passed += 1;
-    const l = ln[a.name] || (ln[a.name] = { name: a.name, n: 0, best: 0, last: 0, sum: 0 });
+    const l = ln[a.name] || (ln[a.name] = { name: a.name, n: 0, best: 0, hasExam: false, last: 0, sum: 0 });
     l.n += 1; l.sum += a.pct; l.last = Math.max(l.last, a.at);
-    if (isExam) l.best = Math.max(l.best, a.pct);
+    if (isExam) { l.hasExam = true; l.best = Math.max(l.best, a.pct); }
     for (const t of Object.keys(a.topics || {})) {
       const v = a.topics[t];
       const o = tp[t] || (tp[t] = { topic: t, ok: 0, total: 0 });
@@ -557,7 +698,7 @@ function aggregateStats(rows) {
     const q = qmap.get(o.id);
     return { id: o.id, q: q ? q.q : o.id, src: q ? q.src : '', ok: o.ok, total: o.total, pct: Math.round(o.ok * 100 / o.total), misses: o.total - o.ok };
   }).filter(o => o.total >= 3).sort((a, b) => a.pct - b.pct || b.total - a.total).slice(0, 20);
-  out.byLearner = Object.values(ln).map(l => ({ name: l.name, n: l.n, best: l.best, avg: Math.round(l.sum / l.n), last: l.last })).sort((a, b) => b.best - a.best || b.n - a.n);
+  out.byLearner = Object.values(ln).map(l => ({ name: l.name, n: l.n, best: l.best, hasExam: l.hasExam, avg: Math.round(l.sum / l.n), last: l.last })).sort((a, b) => b.best - a.best || b.n - a.n);
   return out;
 }
 
@@ -573,11 +714,15 @@ function handle(req, res) {
 
   if (req.method === 'GET') {
     if (u.pathname === '/' || u.pathname === '/index.html') {
-      serveStatic(req, res, INDEX, 'text/html; charset=utf-8');
+      serveStatic(req, res, LEARN, 'text/html; charset=utf-8');
       return;
     }
     if (u.pathname === '/learn' || u.pathname === '/learn.html') {
       serveStatic(req, res, LEARN, 'text/html; charset=utf-8');
+      return;
+    }
+    if (u.pathname === '/quiz' || u.pathname === '/quiz.html') {
+      serveStatic(req, res, INDEX, 'text/html; charset=utf-8');
       return;
     }
     if (u.pathname === '/dashboard' || u.pathname === '/dashboard.html') {
@@ -599,6 +744,15 @@ function handle(req, res) {
       })) });
       return;
     }
+    if (u.pathname === '/api/my-attempts') {
+      const rawName = String(q.get('name') || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24);
+      if (!rawName) { send(res, 400, { ok: false, err: 'name' }); return; }
+      const target = rawName.toLowerCase();
+      const limit = Math.min(200, Math.max(1, Number(q.get('limit')) || 100));
+      const rows = readAttempts(MAX_ATTEMPTS).filter(a => String(a.name || '').trim().toLowerCase() === target).slice(0, limit);
+      send(res, 200, { ok: true, name: rawName, attempts: rows });
+      return;
+    }
     if (u.pathname === '/api/stats') {
       const exam = q.get('exam') || '';
       let rows = readAttempts(Number(q.get('limit')) || 2000);
@@ -618,7 +772,8 @@ function handle(req, res) {
       return;
     }
     if (u.pathname === '/favicon.ico') { res.writeHead(204); res.end(); return; }
-    if (u.pathname === '/api/health') { send(res, 200, { ok: true, games: games.size, players: [...games.values()].reduce((n, g) => n + g.players.size, 0), attempts: attemptRows.length, uptime: Math.round((now() - STARTED_AT) / 1000), rss: Math.round(process.memoryUsage().rss / 1048576), time: now() }); return; }
+    if (u.pathname === '/api/health') { send(res, 200, { ok: true, storage: hasUpstash ? 'upstash' : 'file', games: games.size, players: [...games.values()].reduce((n, g) => n + g.players.size, 0), attempts: attemptRows.length, uptime: Math.round((now() - STARTED_AT) / 1000), rss: Math.round(process.memoryUsage().rss / 1048576), time: now() }); return; }
+    if (u.pathname === '/api/quiz/sources') { send(res, 200, quizSourcesInfo()); return; }
     if (u.pathname === '/api/qr') {
       const data = q.get('data') || '';
       if (!/^https?:\/\//.test(data) || data.length > 400) { send(res, 400, { ok: false, err: 'data' }); return; }
@@ -688,10 +843,10 @@ function handle(req, res) {
 
       if (u.pathname === '/api/host/new') {
         try {
-          const g = newGame();
-          send(res, 200, { ok: true, pin: g.pin, token: g.hostToken, total: g.questions.length, duration: g.duration });
+          const g = newGame({ source: b.source, bai: b.bai, topic: b.topic, count: b.count });
+          send(res, 200, { ok: true, pin: g.pin, token: g.hostToken, total: g.questions.length, duration: g.duration, meta: g.meta });
         } catch (e) {
-          send(res, 500, { ok: false, err: 'questions: ' + e.message });
+          send(res, 400, { ok: false, err: 'questions: ' + e.message });
         }
         return;
       }

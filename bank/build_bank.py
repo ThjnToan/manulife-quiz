@@ -7,6 +7,7 @@ plan per paper, and writes the single file the app and the server read.
 Usage:  python bank/build_bank.py
 """
 import argparse
+import glob
 import json
 import random
 import os
@@ -22,8 +23,6 @@ REPORT = os.path.join(ROOT, "build_report.json")
 EXTRACT = os.path.join(os.environ.get("LOCALAPPDATA", ""), "hermes", "cache", "scratch", "mit_extract")
 
 TOPICS = {
-    "gioi-thieu-cong-ty": ("Giới thiệu Manulife", 1),
-    "lo-trinh-nghe-nghiep": ("Lộ trình nghề nghiệp", 1),
     "rui-ro": ("Rủi ro và quản lý rủi ro", 1),
     "bao-hiem-co-ban": ("Kiến thức cơ bản về bảo hiểm", 1),
     "thuat-ngu": ("Thuật ngữ bảo hiểm", 1),
@@ -36,33 +35,16 @@ TOPICS = {
     "hop-dong-bh": ("Hợp đồng bảo hiểm", 3),
     "bhnt-suc-khoe-luat": ("Nhân thọ và sức khỏe theo luật", 3),
     "doanh-nghiep-bh": ("Doanh nghiệp bảo hiểm", 3),
+    "dai-ly-moi-gioi": ("Đại lý và môi giới bảo hiểm", 0),
+    "de-thi-2024": ("Đề tham khảo 2024", 0),
 }
 
-EXAMS = [
-    {
-        "id": "b1", "title": "Đề Buổi 1", "sub": "Giới thiệu, rủi ro, thuật ngữ, nguyên tắc",
-        "bai": 1, "minutes": 20, "count": 25, "pass": 80,
-        "weights": {"rui-ro": 6, "nguyen-tac": 6, "thuat-ngu": 5, "bao-hiem-co-ban": 4,
-                    "gioi-thieu-cong-ty": 2, "lo-trinh-nghe-nghiep": 2},
-    },
-    {
-        "id": "b2", "title": "Đề Buổi 2", "sub": "Phân loại, sản phẩm nhân thọ, sức khỏe, điều khoản",
-        "bai": 2, "minutes": 20, "count": 25, "pass": 80,
-        "weights": {"bhnt-san-pham": 9, "dieu-khoan-hd": 7, "phan-loai-bh": 5, "bhsk": 4},
-    },
-    {
-        "id": "b3", "title": "Đề Buổi 3", "sub": "Luật kinh doanh bảo hiểm và doanh nghiệp bảo hiểm",
-        "bai": 3, "minutes": 20, "count": 25, "pass": 80,
-        "weights": {"hop-dong-bh": 8, "doanh-nghiep-bh": 6, "bhnt-suc-khoe-luat": 6, "luat-chung": 5},
-    },
-    {
-        "id": "all", "title": "Đề tổng hợp", "sub": "Cả ba buổi, dạng đề thi cuối khoá",
-        "bai": 0, "minutes": 35, "count": 40, "pass": 80, "weights": None,
-    },
-]
+EXAMS = []
 
 BAD_WORDS = ["game", "trò chơi", " AI ", "chatbot"]
 EM_DASH = "\u2014"
+# thời lượng ghi trên form gốc; các đề còn lại 50 phút
+DE_MINUTES = {6: 60, 7: 45, 8: 60}
 
 
 def norm(s):
@@ -92,6 +74,11 @@ def main():
     args = ap.parse_args()
 
     slides = load_slides()
+    explains_path = os.path.join(args.src, "explains.json")
+    explains_map = {}
+    if os.path.exists(explains_path):
+        with open(explains_path, encoding="utf-8") as ef:
+            explains_map = json.load(ef)
     errors, warnings = [], []
     items, seen_ids = [], set()
 
@@ -141,7 +128,7 @@ def main():
             correct = it.get("correct")
             if not isinstance(correct, int) or not (0 <= correct <= 3):
                 errors.append(where + ": correct must be 0..3")
-            explain = (it.get("explain") or "").strip()
+            explain = explains_map.get(" ".join(q.lower().strip().split())) or (it.get("explain") or "").strip()
             if len(explain) < 20:
                 errors.append(where + ": explanation too short")
             src = (it.get("src") or "").strip()
@@ -182,19 +169,161 @@ def main():
                 **({"grounding": score} if score is not None else {}),
             })
 
+    # 20 đề tham khảo imported from Microsoft Forms into bank/src/de/*.json.
+    # They keep their own option order and official key, so they are validated
+    # separately and are never used to fill the buổi papers.
+    de_dir = os.path.join(args.src, "de")
+    papers = []
+    for p in sorted(glob.glob(os.path.join(de_dir, "de*.json"))):
+        try:
+            data = json.load(open(p, encoding="utf-8"))
+        except Exception as e:
+            errors.append("%s: JSON parse error: %s" % (p, e))
+            continue
+        if not isinstance(data, list) or not data:
+            errors.append("%s: expected a non-empty JSON array" % p)
+            continue
+        de = data[0].get("de")
+        ids = []
+        for i, it in enumerate(data):
+            where = "%s[%d]" % (os.path.basename(p), i)
+            qid = it.get("id")
+            if not isinstance(qid, str) or not re.fullmatch(r"d\d{2}-\d{2}", qid):
+                errors.append(where + ": bad id %r" % qid)
+                continue
+            if qid in seen_ids:
+                errors.append(where + ": duplicate id " + qid)
+                continue
+            seen_ids.add(qid)
+            q = (it.get("q") or "").strip()
+            if len(q) < 12:
+                errors.append(where + ": question too short")
+            a = it.get("a")
+            if not isinstance(a, list) or not (2 <= len(a) <= 5) or not all(isinstance(x, str) and x.strip() for x in a):
+                errors.append(where + ": need 2..5 non-empty options")
+                a = a if isinstance(a, list) else []
+            if len({norm(x) for x in a if isinstance(x, str)}) != len([x for x in a if isinstance(x, str)]):
+                errors.append(where + ": duplicate options")
+            correct = it.get("correct")
+            if not isinstance(correct, int) or not a or not (0 <= correct < len(a)):
+                errors.append(where + ": correct out of range")
+                correct = 0
+            explain = explains_map.get(" ".join(q.lower().strip().split())) or (it.get("explain") or "").strip()
+            if len(explain) < 20:
+                errors.append(where + ": explanation too short")
+            topic = it.get("topic")
+            if topic not in TOPICS:
+                errors.append(where + ": unknown topic %r" % topic)
+            blob = " ".join([q, explain] + [x for x in a if isinstance(x, str)])
+            if EM_DASH in blob:
+                errors.append(where + ": contains em-dash U+2014")
+            low = " " + blob.lower() + " "
+            for w in BAD_WORDS:
+                if w in low:
+                    errors.append(where + ": contains banned word %r" % w)
+            items.append({
+                "id": qid, "bai": 0, "de": de, "n": it.get("n"), "topic": topic,
+                "level": it.get("level", 2), "q": q, "a": [x.strip() for x in a],
+                "correct": correct, "explain": explain,
+                "src": (it.get("src") or "").strip(), "tags": (it.get("tags") or [])[:3],
+            })
+            ids.append(qid)
+        if isinstance(de, int) and ids:
+            papers.append({
+                "id": "de%02d" % de, "title": "Đề %d" % de,
+                "sub": "Đề tham khảo 12/2024 · %d câu" % len(ids),
+                "bai": 0, "minutes": DE_MINUTES.get(de, 50), "count": len(ids),
+                "pass": 80, "fixed": ids,
+            })
+
+    # Official CÂU HỎI slide questions (bank/src/deck/k*.json): text exactly as
+    # the trainer's slide, key verified against the 20 đề. bai comes from the
+    # deck (1..4) so a buổi paper can draw from them; bai 4 stays out of the
+    # three-buổi papers.
+    deck_dir = os.path.join(args.src, "deck")
+    deck_items = 0
+    for p in sorted(glob.glob(os.path.join(deck_dir, "k*.json"))):
+        try:
+            data = json.load(open(p, encoding="utf-8"))
+        except Exception as e:
+            errors.append("%s: JSON parse error: %s" % (p, e))
+            continue
+        if not isinstance(data, list):
+            errors.append("%s: expected a JSON array" % p)
+            continue
+        for i, it in enumerate(data):
+            where = "%s[%d]" % (os.path.basename(p), i)
+            qid = it.get("id")
+            if not isinstance(qid, str) or not re.fullmatch(r"k\d{2,3}-\d{3}", qid):
+                errors.append(where + ": bad id %r" % qid)
+                continue
+            if qid in seen_ids:
+                errors.append(where + ": duplicate id " + qid)
+                continue
+            seen_ids.add(qid)
+            q = (it.get("q") or "").strip()
+            if len(q) < 12:
+                errors.append(where + ": question too short")
+            a = it.get("a")
+            if not isinstance(a, list) or not (2 <= len(a) <= 5) or not all(isinstance(x, str) and x.strip() for x in a):
+                errors.append(where + ": need 2..5 non-empty options")
+                a = a if isinstance(a, list) else []
+            if len({norm(x) for x in a if isinstance(x, str)}) != len([x for x in a if isinstance(x, str)]):
+                errors.append(where + ": duplicate options")
+            correct = it.get("correct")
+            # -1 means: official slide question whose key is not in any source
+            # file. It is kept for practice with self-assessment, never graded
+            # by the app and never drawn into an exam paper.
+            if not isinstance(correct, int) or (correct != -1 and (not a or not (0 <= correct < len(a)))):
+                errors.append(where + ": correct out of range")
+                correct = -1
+            if correct == -1 and it.get("verified"):
+                errors.append(where + ": verified item must carry a key")
+            explain = explains_map.get(" ".join(q.lower().strip().split())) or (it.get("explain") or "").strip()
+            if len(explain) < 20:
+                errors.append(where + ": explanation too short")
+            topic = it.get("topic")
+            if topic not in TOPICS:
+                errors.append(where + ": unknown topic %r" % topic)
+            bai = it.get("bai")
+            if bai not in (1, 2, 3, 4):
+                errors.append(where + ": bai must be 1..4")
+            src = (it.get("src") or "").strip()
+            if not re.match(r"^Buổi [1-4] · \d+\.\d+ slide \d+$", src):
+                errors.append(where + ": src must look like 'Buổi 3 · 8.2 slide 59'")
+            blob = " ".join([q, explain] + [x for x in a if isinstance(x, str)])
+            if EM_DASH in blob:
+                errors.append(where + ": contains em-dash U+2014")
+            low = " " + blob.lower() + " "
+            for w in BAD_WORDS:
+                if w in low:
+                    errors.append(where + ": contains banned word %r" % w)
+            items.append({
+                "id": qid, "bai": bai, "de": 0, "n": it.get("n"), "topic": topic,
+                "level": 2, "q": q, "a": [x.strip() for x in a],
+                "correct": correct, "explain": explain, "src": src,
+                "tags": (it.get("tags") or [])[:3], "official": True,
+                "key_src": it.get("key_src") or "none",
+                **({"conflict": it["conflict"]} if it.get("conflict") is not None else {}),
+                ("verified" if correct >= 0 else "unverified"): True,
+            })
+            deck_items += 1
+
     # deterministic option shuffle per item: removes answer-position bias while
     # keeping the same bank stable across rebuilds
     for it in items:
         rnd = random.Random(it["id"])
-        order = [0, 1, 2, 3]
+        order = list(range(len(it["a"])))
         rnd.shuffle(order)
         old_correct = it["correct"]
         it["a"] = [it["a"][i] for i in order]
-        it["correct"] = order.index(old_correct)
+        it["correct"] = order.index(old_correct) if old_correct >= 0 else -1
+        if isinstance(it.get("conflict"), int) and it["conflict"] >= 0:
+            it["conflict"] = order.index(it["conflict"])
 
     # near-duplicate questions across the whole bank
     dups = []
-    seen = [(it["id"], norm(it["q"])) for it in items]
+    seen = [(it["id"], norm(it["q"])) for it in items if it["id"].startswith("b")]
     for i in range(len(seen)):
         for j in range(i + 1, len(seen)):
             if seen[i][1] and SequenceMatcher(None, seen[i][1], seen[j][1]).ratio() > 0.82:
@@ -212,27 +341,50 @@ def main():
 
     # exam plans: use weights, cap by availability, redistribute deficits
     by_topic = {}
+    by_topic_bai = {}
+    item_bai = {}
+    item_keyed = {}
     for it in items:
         by_topic.setdefault(it["topic"], []).append(it["id"])
+        by_topic_bai.setdefault((it["bai"], it["topic"]), []).append(it["id"])
+        item_bai[it["id"]] = it["bai"]
+        item_keyed[it["id"]] = it["correct"] >= 0
+
+    def pool_for(bai, topic):
+        """Items a paper may draw from.
+
+        A buổi paper never leaves its buổi; the combined paper draws only from
+        the three buổi banks, not from the 20 fixed đề tham khảo.
+        """
+        if bai:
+            return [i for i in by_topic_bai.get((bai, topic), []) if item_keyed.get(i)]
+        return [i for i in by_topic.get(topic, []) if item_bai.get(i, 0) != 0 and item_keyed.get(i)]
+
     exams = []
-    for ex in EXAMS:
+    for ex in EXAMS + papers:
+        if ex.get("fixed"):
+            exams.append({k: ex[k] for k in ("id", "title", "sub", "bai", "minutes", "count", "pass")} |
+                         {"plan": {}, "actual": len(ex["fixed"]), "fixed": ex["fixed"]})
+            continue
         if ex.get("weights"):
             weights = dict(ex["weights"])
         else:
-            weights = {t: max(2, round(len(v) / max(1, len(items)) * ex["count"])) for t, v in by_topic.items()}
+            pool_topics = {t: v for t, v in by_topic.items() if TOPICS.get(t, (None, 0))[1] != 0}
+            n_b = max(1, sum(len(v) for v in pool_topics.values()))
+            weights = {t: max(2, round(len(v) / n_b * ex["count"])) for t, v in pool_topics.items()}
         if ex["bai"]:
             # A paper for one buổi must never borrow questions from another buổi.
             weights = {t: w for t, w in weights.items() if TOPICS.get(t, (None, 0))[1] == ex["bai"]}
         plan = {}
         remaining = ex["count"]
         for t, want in weights.items():
-            take = min(want, len(by_topic.get(t, [])), remaining)
+            take = min(want, len(pool_for(ex["bai"], t)), remaining)
             if take > 0:
                 plan[t] = take
                 remaining -= take
         # top up deficits from topics of the same paper that still have spare items
         while remaining > 0:
-            spare = [(len(by_topic.get(t, [])) - plan.get(t, 0), t) for t in weights]
+            spare = [(len(pool_for(ex["bai"], t)) - plan.get(t, 0), t) for t in weights]
             spare = [s for s in spare if s[0] > 0]
             if not spare:
                 break
@@ -245,12 +397,19 @@ def main():
         exams.append({k: ex[k] for k in ("id", "title", "sub", "bai", "minutes", "count", "pass")} |
                      {"plan": plan, "actual": sum(plan.values())})
 
+    rd_path = os.path.join(args.src, "rights_duties.json")
+    rights_duties = None
+    if os.path.exists(rd_path):
+        with open(rd_path, encoding="utf-8") as rf:
+            rights_duties = json.load(rf)
+
     bank = {
         "version": 1,
         "generated": "2026-11-14",
         "topics": [{"slug": s, "name": n, "bai": b} for s, (n, b) in TOPICS.items()],
         "exams": exams,
         "questions": sorted(items, key=lambda x: x["id"]),
+        **({"rightsDuties": rights_duties} if rights_duties else {}),
     }
     json.dump(bank, open(args.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     report = {

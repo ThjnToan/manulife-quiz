@@ -92,7 +92,7 @@ async function session(page) {
     console.log('STEP viewports set');
 
     /* ---- host creates a session ---- */
-    await host.goto(BASE + '/', { waitUntil: 'load' });
+    await host.goto(BASE + '/quiz', { waitUntil: 'load' });
     console.log('STEP host page loaded');
     const fontOk = await host.evaluate(async () => {
       await document.fonts.ready;
@@ -111,12 +111,12 @@ async function session(page) {
     const qrSrc = await host.$eval('#qrImg', e => e.getAttribute('src'));
     const qr = await get(BASE + qrSrc.replace('/api/qr', '/api/qr'));
     ok('QR served as svg by own server', qr.status === 200 && /image\/svg/.test(qr.type) && qr.body.includes('<svg'), { st: qr.status, type: qr.type });
-    ok('QR encodes join url with pin', decodeURIComponent(qrSrc).includes('/?pin=' + pin), qrSrc);
+    ok('QR encodes join url with pin', decodeURIComponent(qrSrc).includes('/quiz?pin=' + pin), qrSrc);
     await host.screenshot({ path: path.join(SHOTS, 'host_lobby.png') });
 
     /* ---- players join via ?pin= prefill ---- */
     for (const [page, name] of [[p1, 'Bao'], [p2, 'My']]) {
-      await page.goto(BASE + '/?pin=' + pin, { waitUntil: 'load' });
+      await page.goto(BASE + '/quiz?pin=' + pin, { waitUntil: 'load' });
       const prefill = await page.$eval('#inPin', e => e.value);
       ok(name + ' PIN prefilled from url', prefill === pin, prefill);
       await page.type('#inName', name);

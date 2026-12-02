@@ -2,10 +2,12 @@
 
 Two surfaces on one local server, built for Toàn's MIT classes at VP Đà Nẵng:
 
-1. **Live quiz** (`/`): the Kahoot-style class session with PIN, QR, players,
-   countdown, leaderboard, podium.
-2. **MIT self-study** (`/learn`): 164 questions from the three MIT decks,
-   mock exams, topic practice, review with explanations, progress.
+1. **MIT self-study** (`/`, the home app): 1,518 questions, of which 1,354 are
+   official (554 from the CÂU HỎI slide decks plus 800 from the 20 đề ôn tập
+   tháng 12/2024). Mock exams, practice by buổi and by topic on the official
+   questions, review with explanations, progress.
+2. **Live class quiz** (`/quiz`): Kahoot-style session with PIN, QR, players,
+   countdown, leaderboard, podium. Reached from the study app as a feature.
 3. **Trainer dashboard** (`/dashboard`): class results, per-topic averages,
    hardest questions, learner bests, CSV export.
 
@@ -21,13 +23,13 @@ powershell -File "C:\Users\Laptop K1\Documents\ManulifeQuiz\_serve_quiz.ps1"
 1. It starts `supervise.js`, which keeps `server.js` on :8002 alive, and a
    cloudflared quick tunnel. The supervisor log is `logs/server.log`.
 2. Read the tunnel URL it prints (also in `%TEMP%\cf_tunnel8002.err`).
-3. Live quiz: open the URL and press "Tạo phiên mới", show the PIN + QR.
-4. Self-study: open `<URL>/learn` on a phone, enter a name, pick an exam.
+3. Study app: open the URL on a phone, enter a name, pick an exam or practice.
+4. Live quiz: open `<URL>/quiz` on the host machine and press "Tạo phiên mới"; players join with the PIN or the QR, which points at `<URL>/quiz?pin=...`.
 5. Trainer: open `<URL>/dashboard` after the class.
 
-Same Wi-Fi alternative (no tunnel, much faster): `http://<pc-ip>:8002/learn`
-for the class, `http://<pc-ip>:8002/` for the live quiz. Tell the room to use
-the same Wi-Fi.
+Same Wi-Fi alternative (no tunnel, much faster): `http://<pc-ip>:8002/` for the
+study app, `http://<pc-ip>:8002/quiz` for the live quiz. Tell the room to use the
+same Wi-Fi. `/learn` still serves the study app for links shared before the swap.
 
 Stop the class stack with `taskkill /PID <supervisor pid> /T /F` (the launcher
 prints the supervisor pid) and stop only the cloudflared process for 8002. Do
@@ -35,12 +37,27 @@ not run `taskkill /IM cloudflared.exe /F`: the dash tunnel on 8873 must stay.
 
 ## The learning platform
 
-- **Question bank:** 164 items, 57 for Buổi 1, 52 for Buổi 2, 55 for Buổi 3,
-  across 14 topics. Every item has four options, one correct answer, an
-  explanation and a slide reference (`Buổi 2 · slide 43`).
+- **Question bank:** 1,518 items. 1,354 are official: 554 questions copied from
+  the `*_CÂU HỎI*.pptx` slide decks (`bank/src/deck/`, id `kNN-NNN`, text exactly
+  as the slide) and 800 from the 20 đề ôn tập (`bank/src/de`, id `dNN-NN`). The
+  remaining 164 are authored items (`bN-NNN`) used only as a fallback.
+- **Keys on the slide questions:** every slide carries one highlighted band over
+  the correct option. `bank/keys_from_highlight.py` reads it (shape geometry from
+  the pptx, option boundaries from the PDF render) and all 554 questions now have
+  a key: 251 agree with the 20 đề, 285 come from the slide band alone, 18 have
+  only the đề key, and 16 disagree (the đề key is kept, the band alternative is
+  stored as `conflict` for review). The explanation line states which source was
+  used.
+- **Practice by buổi and by topic.** `#/luyen-buoi/N` runs a ten-question round
+  across the whole buổi; a topic round is ten questions from that topic. Both
+  draw official `k` and `d` items first and only fall back to authored `b` items
+  when a pool is shorter than six.
 - **Mock exams:** Đề Buổi 1/2/3 (25 câu, 20 phút) and Đề tổng hợp (40 câu,
   35 phút). Pass mark 80%, configurable. Each attempt draws a fresh random
   subset by topic; retakes are different.
+- **Đề tham khảo:** 20 fixed papers (`bank/src/de/de01..de20.json`, 40 câu mỗi
+  đề, 45 to 60 phút theo form gốc). A fixed paper always serves its own 40
+  questions in shuffled order, never a random mix.
 - **Practice:** 10-question rounds by topic, instant feedback with the
   explanation and source slide. Previously missed questions resurface first.
 - **Progress:** per-topic mastery, attempt history, weak-topic bars. Stored in
@@ -118,6 +135,9 @@ The schema is in `bank/SCHEMA.md`.
 
 ```bash
 python bank/build_bank.py     # validate, shuffle option order, write bank.json
+python bank/import_forms.py   # scrape-derived 20 đề -> bank/src/de (run once)
+python bank/import_decks.py   # CÂU HỎI slide questions + verified keys -> bank/src/deck
+python bank/build_bank.py     # validate, shuffle options, plan papers -> bank.json
 python bank/_build_learn.py   # embed the bank into learn.html; build dashboard.html
 ```
 
@@ -139,7 +159,7 @@ self-contained and works from `file://` as well as from the server.
 ```bash
 node _verify_quiz.cjs   # 40 static checks: syntax, brand, typography floors, no leaks
 node test_quiz.cjs      # 41 live-quiz checks: host + 2 players, scoring, podium, EN
-node test_learn.cjs     # 73 platform checks: exam, resume, submit, review, practice, phone shell
+node test_learn.cjs     # 75 platform checks: exam, resume, submit, review, practice, phone shell
 node test_load.cjs      # 20 load checks: 30 assets, 30 submits, 30 joins, 30 streams
 node test_tunnel.cjs    # 15 checks: 20 learners through the public tunnel
 node test_supervise.cjs # 5 checks: kill the child, supervisor brings it back

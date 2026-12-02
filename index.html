@@ -220,6 +220,13 @@ select.input{padding-right:8px}
   background:var(--navy); color:#fff; padding:12px 18px; border-radius:10px;
   font-size:15px; font-weight:600; z-index:60; max-width:92vw; text-align:center;
 }
+.explainBox{
+  margin-top:14px; padding:14px 16px; border:1px solid var(--line); border-left:4px solid var(--green);
+  border-radius:6px; background:var(--soft); font-size:15px; line-height:1.5; color:var(--ink);
+}
+.explainBox .exLbl{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--green);margin-bottom:4px}
+.explainBox .exSrc{font-size:13px;color:var(--muted);margin-top:6px;font-weight:600}
+.hostOpts{margin-bottom:14px}
 [hidden]{display:none !important}
 @media (prefers-reduced-motion: reduce){
   .tBar i{transition:none}
@@ -246,6 +253,7 @@ select.input{padding-right:8px}
   <span class="topName" id="topName">Trắc nghiệm tương tác</span>
   <span class="spacer"></span>
   <span class="chip green" id="pinChip" hidden></span>
+  <a class="langBtn" id="navStudy" href="/">Ôn tập</a>
   <button class="langBtn" id="langVI" type="button">VI</button>
   <button class="langBtn" id="langEN" type="button">EN</button>
 </header>
@@ -271,6 +279,7 @@ var params = new URLSearchParams(location.search);
 var DICT = {
   vi: {
     tag: 'Trắc nghiệm tương tác',
+    navStudy: 'Ôn tập',
     brandTitle: 'Trắc nghiệm Manulife',
     brandSub: 'Người trình bày mở phiên, mọi người vào bằng PIN và trả lời ngay trên điện thoại.',
     joinTitle: 'Tham gia phiên',
@@ -306,10 +315,16 @@ var DICT = {
     waitAnswer: 'Đang chờ trả lời...',
     lanPill: 'CÙNG WI-FI: NHANH HƠN', lanLink: 'Link cùng mạng',
     lanAlt: 'Mã QR tham gia cùng mạng',
-    lanHint: 'Mọi người dùng chung Wi-Fi với máy tính này thì quét mã QR này: phản hồi gần như tức thì.'
+    lanHint: 'Mọi người dùng chung Wi-Fi với máy tính này thì quét mã QR này: phản hồi gần như tức thì.',
+    sourceLbl: 'Nguồn câu hỏi', srcDefault: 'Bộ câu hỏi nhanh', srcBank: 'Ngân hàng MIT',
+    buoiLbl: 'Buổi học', buoiAll: 'Tất cả buổi', buoiN: 'Buổi {n}',
+    topicLbl: 'Chủ đề', topicAll: 'Tất cả chủ đề',
+    countLbl: 'Số câu hỏi', qUnit: 'câu',
+    explainLbl: 'Giải thích'
   },
   en: {
     tag: 'Interactive quiz',
+    navStudy: 'Study',
     brandTitle: 'Manulife quiz',
     brandSub: 'The host opens a session, everyone joins with the PIN and answers on their phone.',
     joinTitle: 'Join a session',
@@ -345,7 +360,12 @@ var DICT = {
     waitAnswer: 'Waiting for your answer...',
     lanPill: 'SAME WI-FI: FASTER', lanLink: 'Local link',
     lanAlt: 'Local join QR code',
-    lanHint: 'Everyone on the same Wi-Fi as this computer should scan this QR instead: near-instant responses.'
+    lanHint: 'Everyone on the same Wi-Fi as this computer should scan this QR instead: near-instant responses.',
+    sourceLbl: 'Question source', srcDefault: 'Quick quiz deck', srcBank: 'MIT question bank',
+    buoiLbl: 'Session', buoiAll: 'All sessions', buoiN: 'Session {n}',
+    topicLbl: 'Topic', topicAll: 'All topics',
+    countLbl: 'Number of questions', qUnit: 'questions',
+    explainLbl: 'Explanation'
   }
 };
 var lang = 'vi';
@@ -491,7 +511,71 @@ function toast(msg) {
 }
 
 /* ------------------------------------------------------------------ views */
+var quizSources = null;
+var hostCfg = { source: 'default', bai: 'all', topic: 'all', count: 10 };
+function loadQuizSources() {
+  fetch('/api/quiz/sources', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j && j.ok) {
+        quizSources = j;
+        if (!sess) { lastKey = ''; render(); }
+      }
+    })
+    .catch(function () {});
+}
+
+function explainHtml(q) {
+  if (!q || (!q.explain && !q.src)) return '';
+  return '<div class="explainBox">' +
+    '<div class="exLbl">' + esc(t('explainLbl')) + '</div>' +
+    (q.explain ? '<div>' + esc(q.explain) + '</div>' : '') +
+    (q.src ? '<div class="exSrc">' + esc(q.src) + '</div>' : '') +
+  '</div>';
+}
+
 function viewLanding() {
+  var hasBank = quizSources && quizSources.hasBank;
+  var srcOpts = '<option value="default"' + (hostCfg.source === 'default' ? ' selected' : '') + '>' +
+    esc(t('srcDefault')) + (quizSources && quizSources.defaultCount ? ' (' + quizSources.defaultCount + ' ' + esc(t('qUnit')) + ')' : '') + '</option>';
+  if (hasBank) {
+    srcOpts += '<option value="bank"' + (hostCfg.source === 'bank' ? ' selected' : '') + '>' +
+      esc(t('srcBank')) + ' (' + quizSources.totalBank + ' ' + esc(t('qUnit')) + ')</option>';
+  }
+  var bankFields = '';
+  if (hasBank && hostCfg.source === 'bank') {
+    var bc = quizSources.buoiCounts || {};
+    var baiList = [
+      { v: 'all', lbl: t('buoiAll') + ' (' + quizSources.totalBank + ')' },
+      { v: '1', lbl: t('buoiN').replace('{n}', '1') + ' (' + (bc['1'] || 0) + ')' },
+      { v: '2', lbl: t('buoiN').replace('{n}', '2') + ' (' + (bc['2'] || 0) + ')' },
+      { v: '3', lbl: t('buoiN').replace('{n}', '3') + ' (' + (bc['3'] || 0) + ')' },
+      { v: '4', lbl: t('buoiN').replace('{n}', '4') + ' (' + (bc['4'] || 0) + ')' }
+    ];
+    var baiOpts = baiList.map(function (b) {
+      return '<option value="' + b.v + '"' + (String(hostCfg.bai) === b.v ? ' selected' : '') + '>' + esc(b.lbl) + '</option>';
+    }).join('');
+    var topics = (quizSources.topics || []).filter(function (tp) {
+      if (!tp.count) return false;
+      if (hostCfg.bai === 'all') return true;
+      return String(tp.bai) === String(hostCfg.bai);
+    });
+    var topicOpts = '<option value="all"' + (hostCfg.topic === 'all' ? ' selected' : '') + '>' + esc(t('topicAll')) + '</option>' +
+      topics.map(function (tp) {
+        return '<option value="' + esc(tp.slug) + '"' + (hostCfg.topic === tp.slug ? ' selected' : '') + '>' +
+          esc(tp.name) + ' (' + tp.count + ')</option>';
+      }).join('');
+    var cntOpts = [5, 10, 15, 20, 25, 30].map(function (n) {
+      return '<option value="' + n + '"' + (Number(hostCfg.count) === n ? ' selected' : '') + '>' + n + ' ' + esc(t('qUnit')) + '</option>';
+    }).join('');
+    bankFields =
+      '<label class="field"><span>' + esc(t('buoiLbl')) + '</span>' +
+        '<select id="selBai" class="input">' + baiOpts + '</select></label>' +
+      '<label class="field"><span>' + esc(t('topicLbl')) + '</span>' +
+        '<select id="selTopic" class="input">' + topicOpts + '</select></label>' +
+      '<label class="field"><span>' + esc(t('countLbl')) + '</span>' +
+        '<select id="selCount" class="input">' + cntOpts + '</select></label>';
+  }
   return '' +
   '<div class="hero">' +
     '<div class="eyebrow">MANULIFE</div>' +
@@ -509,6 +593,11 @@ function viewLanding() {
   '<div class="card">' +
     '<h2 class="h2">' + esc(t('hostQ')) + '</h2>' +
     '<p class="sub">' + esc(t('hostSub')) + '</p>' +
+    '<div class="hostOpts">' +
+      '<label class="field"><span>' + esc(t('sourceLbl')) + '</span>' +
+        '<select id="selSource" class="input">' + srcOpts + '</select></label>' +
+      bankFields +
+    '</div>' +
     '<button class="btn navy" id="btnHostNew" type="button">' + esc(t('hostBtn')) + '</button>' +
   '</div>';
 }
@@ -567,7 +656,7 @@ function viewHost(s) {
     var names = (s.names || []).map(function (n) {
       return '<span class="chipName">' + esc(n) + '</span>';
     }).join('');
-    var joinUrl = location.origin + '/?pin=' + s.pin;
+    var joinUrl = location.origin + '/quiz?pin=' + s.pin;
     /* Same-Wi-Fi join links: the server hands out its LAN addresses, so the
      * room can skip whatever slow path the host page was opened through. */
     var lanList = (s.lan || []).filter(function (u) {
@@ -575,7 +664,7 @@ function viewHost(s) {
     });
     var lanCard = '';
     if (lanList.length) {
-      var lanUrl = lanList[0] + '/?pin=' + s.pin;
+      var lanUrl = lanList[0] + '/quiz?pin=' + s.pin;
       lanCard =
       '<div class="card center" id="lanCard">' +
         '<span class="pill">' + esc(t('lanPill')) + '</span>' +
@@ -598,6 +687,11 @@ function viewHost(s) {
       '<div class="card">' +
         '<div class="rowSpace"><span class="h3">' + esc(t('playersIn')) + '</span>' +
           '<span class="badgeBig" id="lobbyCount">' + s.count + '</span></div>' +
+        (s.meta && s.meta.source === 'bank'
+          ? '<p class="cap" style="margin-bottom:10px"><span class="pill">' + esc(t('srcBank')) + ' · ' +
+            (s.meta.bai && s.meta.bai !== 'all' ? esc(t('buoiN').replace('{n}', s.meta.bai)) : esc(t('buoiAll'))) +
+            ' · ' + s.total + ' ' + esc(t('qUnit')) + '</span></p>'
+          : '') +
         '<div class="chips" id="lobbyNames">' + (names || '<span class="empty">' + esc(t('noPlayers')) + '</span>') + '</div>' +
         '<label class="field"><span>' + esc(t('durLbl')) + '</span>' +
           '<select id="selDur" class="input">' + durOpts + '</select></label>' +
@@ -621,6 +715,7 @@ function viewHost(s) {
       '<span class="pill okPill">' + esc(t('revealLbl')) + '</span></div>' +
     '<h2 class="qText" id="qText">' + esc(qText(s.q)) + '</h2>' +
     '<div class="grid4">' + hostCells(s.q, true) + '</div>' +
+    explainHtml(s.q) +
     '<div class="actions"><button class="btn" id="btnBoard" type="button">' + esc(t('boardBtn')) + '</button></div>';
   }
   if (s.phase === 'board') {
@@ -678,6 +773,7 @@ function viewPlayer(s) {
       (s.me.streak > 1 ? '<div class="streak">' + esc(t('streakLbl')) + ': ' + s.me.streak + '</div>' : '') +
     '</div>' +
     '<div class="grid4" id="pGrid">' + playerBtns(s.q, 'reveal') + '</div>' +
+    explainHtml(s.q) +
     '<div class="scoreLine">' + esc(t('yourScore')) + ': <b>' + s.me.score + '</b></div>';
   }
   if (s.phase === 'board') {
@@ -702,7 +798,7 @@ function viewPlayer(s) {
 
 /* ------------------------------------------------------------------ render */
 function keyOf(s) {
-  if (!sess) return 'land:' + lang;
+  if (!sess) return 'land:' + lang + ':' + (quizSources ? quizSources.totalBank : -1) + ':' + hostCfg.source + ':' + hostCfg.bai + ':' + hostCfg.topic + ':' + hostCfg.count;
   if (!s) return 'load:' + lang;
   var b = (s.board || []).map(function (r) { return r.rank + ':' + r.name + ':' + r.score + ':' + r.gain; }).join(',');
   return [s.role, s.phase, s.qIndex, s.count, s.answered,
@@ -712,6 +808,7 @@ function keyOf(s) {
 }
 function paintHeader() {
   $('#topName').textContent = t('tag');
+  $('#navStudy').textContent = t('navStudy');
   $('#langVI').setAttribute('aria-pressed', lang === 'vi' ? 'true' : 'false');
   $('#langEN').setAttribute('aria-pressed', lang === 'en' ? 'true' : 'false');
   var chip = $('#pinChip');
@@ -730,7 +827,13 @@ function render() {
   var role = sess ? sess.role : 'none';
   document.body.dataset.role = role;
   var app = $('#app');
-  if (!sess) app.innerHTML = viewLanding();
+  if (!sess) {
+    var prevPin = ($('#inPin') && $('#inPin').value) || '';
+    var prevName = ($('#inName') && $('#inName').value) || '';
+    app.innerHTML = viewLanding();
+    if (prevPin && $('#inPin')) $('#inPin').value = prevPin;
+    if (prevName && $('#inName')) $('#inName').value = prevName;
+  }
   else if (!S) app.innerHTML = '<div class="card center"><p class="sub">' + esc(t('loading')) + '</p></div>';
   else app.innerHTML = (role === 'host') ? viewHost(S) : viewPlayer(S);
   wire();
@@ -747,6 +850,11 @@ function wire() {
       pin.onkeydown = function (e) { if (e.key === 'Enter' && nm) nm.focus(); };
     }
     if (nm) nm.onkeydown = function (e) { if (e.key === 'Enter') doJoin(); };
+    var ss = $('#selSource'), sb = $('#selBai'), stp = $('#selTopic'), sc = $('#selCount');
+    if (ss) ss.onchange = function () { hostCfg.source = ss.value; render(); };
+    if (sb) sb.onchange = function () { hostCfg.bai = sb.value; hostCfg.topic = 'all'; render(); };
+    if (stp) stp.onchange = function () { hostCfg.topic = stp.value; render(); };
+    if (sc) sc.onchange = function () { hostCfg.count = Number(sc.value) || 10; render(); };
     return;
   }
   if (sess.role === 'host' && S) {
@@ -782,7 +890,13 @@ function doJoin() {
 }
 function doHostNew() {
   var btn = $('#btnHostNew'); if (btn) btn.disabled = true;
-  api('/api/host/new', { origin: location.origin })
+  var payload = { origin: location.origin, source: hostCfg.source };
+  if (hostCfg.source === 'bank') {
+    payload.bai = hostCfg.bai;
+    payload.topic = hostCfg.topic;
+    payload.count = hostCfg.count;
+  }
+  api('/api/host/new', payload)
     .then(function (j) {
       sess = { role: 'host', pin: j.pin, token: j.token };
       saveSess(); S = null; lastKey = ''; connect();
@@ -829,6 +943,7 @@ setInterval(tick, 200);
 $('#langVI').onclick = function () { lang = 'vi'; try { localStorage.setItem('mq_lang', 'vi'); } catch (e) {} lastKey = ''; render(); };
 $('#langEN').onclick = function () { lang = 'en'; try { localStorage.setItem('mq_lang', 'en'); } catch (e) {} lastKey = ''; render(); };
 render();
+if (!sess) loadQuizSources();
 if (sess) connect();
 })();
 </script>

@@ -80,8 +80,12 @@ async function overflow(page) {
   try {
     await waitHealth(15000);
 
-    const pageRes = await get(BASE + '/learn');
-    ok('GET /learn 200', pageRes.status === 200 && /text\/html/.test(pageRes.type), pageRes.status);
+    const pageRes = await get(BASE + '/');
+    ok('GET / serves the study app', pageRes.status === 200 && /text\/html/.test(pageRes.type) && /MIT · Luyện thi/.test(pageRes.body), pageRes.status);
+    const legacy = await get(BASE + '/learn');
+    ok('GET /learn still served (old links)', legacy.status === 200 && /MIT · Luyện thi/.test(legacy.body), legacy.status);
+    const quizRes = await get(BASE + '/quiz');
+    ok('GET /quiz serves the live quiz', quizRes.status === 200 && /Trắc nghiệm tương tác/.test(quizRes.body), quizRes.status);
     ok('learn page has app title', pageRes.body.includes('MIT · Luyện thi'));
     ok('learn page has embedded bank', pageRes.body.includes('const BANK = {'));
     ok('no external script or link', !/(src|href)="https?:\/\//.test(pageRes.body));
@@ -92,7 +96,7 @@ async function overflow(page) {
     ok('GET /bank.json 200', bankRes.status === 200 && JSON.parse(bankRes.body).questions.length === BANK.questions.length, bankRes.status);
 
     const direct = await post(BASE + '/api/attempt', {
-      name: 'Kiểm thử', examId: 'b1', mode: 'exam', ms: 60000,
+      name: 'Kiểm thử', examId: 'de01', mode: 'exam', ms: 60000,
       answers: B1.slice(0, 4).map((q, i) => ({ id: q.id, c: i === 0 ? q.correct : (q.correct + 1) % 4 }))
     });
     const dj = JSON.parse(direct.body);
@@ -105,7 +109,7 @@ async function overflow(page) {
     const page = await browser.newPage();
     watch(page, 'learn', errs);
     await page.setViewport({ width: 1280, height: 950 });
-    await page.goto(BASE + '/learn', { waitUntil: 'networkidle0' });
+    await page.goto(BASE + '/', { waitUntil: 'networkidle0' });
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: 'networkidle0' });
     await page.waitForSelector('.exams .exam');
@@ -116,29 +120,37 @@ async function overflow(page) {
     ok('home: no horizontal overflow 1280', (await overflow(page)) <= 1);
     await page.screenshot({ path: path.join(SHOTS, 'learn_home.png'), fullPage: true });
 
-    await page.goto(BASE + '/learn#/thi/b1', { waitUntil: 'networkidle0' });
+    await page.goto(BASE + '/#/thi/de01', { waitUntil: 'networkidle0' });
     await page.waitForSelector('#enm');
     await page.type('#enm', 'Nguyễn Thiện Toàn');
     await page.click('#start');
     await page.waitForSelector('.exambar');
     ok('exam: starts on first question', (await page.$eval('#pos', e => e.textContent)).startsWith('Câu 1/'));
     ok('exam: clock shows time', /^\d\d:\d\d$/.test(await page.$eval('#clk', e => e.textContent)));
+    const de1Ids = new Set(BANK.exams.find(e => e.id === 'de01').fixed || []);
+    const byTextDe1 = new Map(BANK.questions.filter(q => de1Ids.has(q.id)).map(q => [q.q, q]));
     const answered = 5;
     for (let i = 0; i < answered; i++) {
       const text = await qtext(page);
-      const q = byText.get(text);
+      const q = byTextDe1.get(text) || byText.get(text);
       ok('exam: question ' + (i + 1) + ' found in bank', !!q, text.slice(0, 60));
       await clickOpt(page, q ? q.correct : 0);
       ok('exam: pick marked', (await page.$eval('#opts .opt[aria-pressed="true"]', e => e.dataset.i)) === String(q ? q.correct : 0));
-      if (i < answered - 1) await page.click('#next');
+      if (i < answered - 1) {
+        await page.click('#next');
+        await page.waitForFunction(prev => {
+          const el = document.querySelector('.qtext');
+          return el && el.textContent.trim() !== prev;
+        }, { timeout: 5000 }, text);
+      }
       await sleep(60);
     }
-    ok('exam: progress bar advanced', await page.$eval('#pbar', e => parseFloat(e.style.width) > 15));
+    ok('exam: progress bar advanced', await page.$eval('#pbar', e => parseFloat(e.style.width) >= 12));
     await page.screenshot({ path: path.join(SHOTS, 'learn_exam.png'), fullPage: true });
 
     await page.reload({ waitUntil: 'networkidle0' });
     await page.waitForSelector('.exambar');
-    ok('exam: resumes after reload', (await page.$eval('#pos', e => e.textContent)) === 'Câu 5/' + BANK.exams.find(e => e.id === 'b1').actual);
+    ok('exam: resumes after reload', (await page.$eval('#pos', e => e.textContent)) === 'Câu 5/' + BANK.exams.find(e => e.id === 'de01').actual);
     ok('exam: resumed pick kept', await page.$eval('#opts .opt[aria-pressed="true"]', e => !!e));
 
     await page.click('#submit');
@@ -147,7 +159,7 @@ async function overflow(page) {
     await page.waitForSelector('.scorecard');
     await sleep(400);
     const pct = Number(await page.$eval('.scorecard .big', e => e.textContent.replace(/[^0-9]/g, '')));
-    const total = BANK.exams.find(e => e.id === 'b1').actual;
+    const total = BANK.exams.find(e => e.id === 'de01').actual;
     ok('result: score matches five correct', pct === Math.round(answered * 100 / total), { pct, total });
     ok('result: verdict shown', /Đạt yêu cầu|Chưa đạt/.test(await page.$eval('.scorecard h2', e => e.textContent)));
     ok('result: review rows', (await page.$$('.rv')).length === total);
@@ -160,15 +172,16 @@ async function overflow(page) {
     for (let i = 0; i < 15 && !synced; i++) {
       const r = await get(BASE + '/api/attempts?limit=10');
       const j = JSON.parse(r.body);
-      synced = j.attempts.find(a => a.name === 'Nguyễn Thiện Toàn' && a.examId === 'b1');
+      synced = j.attempts.find(a => a.name === 'Nguyễn Thiện Toàn' && a.examId === 'de01');
       if (!synced) await sleep(250);
     }
     ok('server: attempt synced', !!synced && synced.right === answered, synced);
 
-    await page.goto(BASE + '/learn#/luyen/rui-ro', { waitUntil: 'networkidle0' });
+    await page.goto(BASE + '/#/luyen/rui-ro', { waitUntil: 'networkidle0' });
     await page.waitForSelector('.qtext');
-    const firstQ = byText.get(await qtext(page));
-    const wrongIdx = (firstQ.correct + 1) % 4;
+    const qTxtP = await qtext(page);
+    const firstQ = BANK.questions.find(q => q.topic === 'rui-ro' && q.q === qTxtP) || byText.get(qTxtP);
+    const wrongIdx = (firstQ.correct + 1) % firstQ.a.length;
     await clickOpt(page, wrongIdx);
     await page.waitForSelector('.feedback');
     ok('practice: wrong feedback shown', (await page.$eval('.feedback h3', e => e.textContent)) === 'Chưa đúng');
@@ -178,7 +191,7 @@ async function overflow(page) {
     ok('practice: advances', (await page.$eval('.pbar2', e => e.textContent)).includes('2/'));
     await page.screenshot({ path: path.join(SHOTS, 'learn_practice.png'), fullPage: true });
 
-    await page.goto(BASE + '/learn#/tra-cuu', { waitUntil: 'networkidle0' });
+    await page.goto(BASE + '/#/tra-cuu', { waitUntil: 'networkidle0' });
     await page.waitForSelector('.qbank details');
     const all = (await page.$$('.qbank details')).length;
     await page.type('#term', 'nguyên tắc');
@@ -192,7 +205,7 @@ async function overflow(page) {
     const b2 = (await page.$$('.qbank details')).length;
     ok('bank: buổi filter works', b2 > 0 && b2 < all, { all, b2 });
 
-    await page.goto(BASE + '/learn', { waitUntil: 'networkidle0' });
+    await page.goto(BASE + '/', { waitUntil: 'networkidle0' });
     await page.setViewport({ width: 360, height: 740, deviceScaleFactor: 2 });
     await page.reload({ waitUntil: 'networkidle0' });
     ok('mobile: home no overflow at 360', (await overflow(page)) <= 1, await overflow(page));
@@ -203,7 +216,7 @@ async function overflow(page) {
     await page.setViewport({ width: 360, height: 740, deviceScaleFactor: 2 });
     await page.reload({ waitUntil: 'networkidle0' });
     await page.screenshot({ path: path.join(SHOTS, 'learn_home_360.png'), fullPage: true });
-    await page.goto(BASE + '/learn#/thi/b2', { waitUntil: 'networkidle0' });
+    await page.goto(BASE + '/#/thi/de02', { waitUntil: 'networkidle0' });
     ok('mobile: intro no overflow at 360', (await overflow(page)) <= 1, await overflow(page));
     await page.click('#start');
     await page.waitForSelector('.exambar');
@@ -212,7 +225,7 @@ async function overflow(page) {
 
     /* ---------- phone shell ---------- */
     await page.setViewport({ width: 390, height: 780, deviceScaleFactor: 2 });
-    await page.goto(BASE + '/learn', { waitUntil: 'networkidle0' });
+    await page.goto(BASE + '/', { waitUntil: 'networkidle0' });
     await page.waitForSelector('.tabbar');
     ok('phone: tabbar visible', (await page.$eval('.tabbar', e => getComputedStyle(e).display)) === 'grid');
     ok('phone: five tabs', (await page.$$('.tabbar a')).length === 5);
@@ -231,7 +244,7 @@ async function overflow(page) {
     await page.click('.tabbar a[data-tab="exam"]');
     await page.waitForSelector('.exams .exam');
     ok('phone: exam tab route', (await page.$eval('#app h1', e => e.textContent)).includes('Thi thử'));
-    ok('phone: exam list has four papers', (await page.$$('.exams .exam')).length === 4);
+    ok('phone: exam list shows every paper', (await page.$$('.exams .exam')).length === BANK.exams.length);
 
     await page.click('.tabbar a[data-tab="home"]');
     await page.waitForSelector('.quick a');
@@ -239,7 +252,7 @@ async function overflow(page) {
     const quickH = await page.$$eval('.quick a', as => Math.min(...as.map(a => a.getBoundingClientRect().height)));
     ok('phone: quick actions are tappable', quickH >= 60, quickH);
 
-    await page.goto(BASE + '/learn#/thi/b1', { waitUntil: 'networkidle0' });
+    await page.goto(BASE + '/#/thi/de01', { waitUntil: 'networkidle0' });
     await page.waitForSelector('#start');
     await page.click('#start');
     await page.waitForSelector('.exambar');
@@ -259,7 +272,7 @@ async function overflow(page) {
     ok('phone: picking a question closes the sheet', !(await page.$eval('#npanel', e => e.open)));
     ok('phone: picked question is current', (await page.$eval('#pos', e => e.textContent)).startsWith('Câu 3/'));
 
-    await page.goto(BASE + '/learn#/luyen/rui-ro', { waitUntil: 'networkidle0' });
+    await page.goto(BASE + '/#/luyen/rui-ro', { waitUntil: 'networkidle0' });
     await page.waitForSelector('.qtext');
     ok('phone: practice footer is fixed', (await page.$eval('.qfoot', e => getComputedStyle(e).position)) === 'fixed');
     ok('phone: tabbar hidden during practice round', (await page.$eval('.tabbar', e => getComputedStyle(e).display)) === 'none');
