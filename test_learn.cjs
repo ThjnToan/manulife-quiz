@@ -17,6 +17,11 @@ const SHOTS = path.join(__dirname, 'shots');
 const BANK = JSON.parse(fs.readFileSync(path.join(__dirname, 'bank.json'), 'utf8'));
 const B1 = BANK.questions.filter(q => q.bai === 1);
 const byText = new Map(BANK.questions.map(q => [q.q, q]));
+const uniqueCount = (() => {
+  const ns = s => String(s || '').trim().replace(/^(?:câu\s*)?\d+\s*[.:)\-]\s*/i, '').replace(/[đĐ]/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const no = s => String(s || '').trim().replace(/^[A-E]\s*[.:)\-]\s*/, '').replace(/[đĐ]/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return new Set(BANK.questions.map(q => ns(q.q) + '||' + q.a.map(no).sort().join('|'))).size;
+})();
 
 const results = [];
 let fail = 0;
@@ -114,7 +119,7 @@ async function overflow(page) {
     await page.reload({ waitUntil: 'networkidle0' });
     await page.waitForSelector('.exams .exam');
 
-    ok('home: hero count matches bank', (await page.$eval('.hero .fig b', e => e.textContent)) === String(BANK.questions.length));
+    ok('home: hero count matches bank', (await page.$eval('.hero .fig b', e => e.textContent)) === String(uniqueCount));
     ok('home: four exam cards', (await page.$$('.exams .exam')).length === BANK.exams.length);
     ok('home: topic rows present', (await page.$$('.trow')).length === BANK.topics.length);
     ok('home: no horizontal overflow 1280', (await overflow(page)) <= 1);
@@ -194,6 +199,7 @@ async function overflow(page) {
     await page.goto(BASE + '/#/tra-cuu', { waitUntil: 'networkidle0' });
     await page.waitForSelector('.qbank details');
     const all = (await page.$$('.qbank details')).length;
+    ok('bank: deduplicated count matches unique questions', all === uniqueCount, { all, uniqueCount });
     await page.type('#term', 'nguyên tắc');
     await sleep(200);
     const filtered = (await page.$$('.qbank details')).length;

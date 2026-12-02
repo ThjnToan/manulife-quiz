@@ -82,12 +82,40 @@ function shuffle(arr) {
   return a;
 }
 
+function normStem(s) {
+  return String(s || '').trim()
+    .replace(/^(?:câu\s*)?\d+\s*[.:)\-]\s*/i, '')
+    .replace(/[đĐ]/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function normOpt(s) {
+  return String(s || '').trim()
+    .replace(/^[A-E]\s*[.:)\-]\s*/, '')
+    .replace(/[đĐ]/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function dedupeBankQuestions(list) {
+  const score = q => (Number.isInteger(q.correct) && q.correct >= 0 ? 100 : 0) +
+    (typeof q.id === 'string' && q.id[0] === 'k' ? 20 : (typeof q.id === 'string' && q.id[0] === 'd' ? 10 : 0)) +
+    (q.bai > 0 ? 5 : 0) + Math.min(4, (q.explain || '').length / 200);
+  const best = new Map();
+  for (const q of list) {
+    if (!q || typeof q.q !== 'string' || !Array.isArray(q.a)) continue;
+    const key = normStem(q.q) + '||' + q.a.map(normOpt).sort().join('|');
+    const cur = best.get(key);
+    if (!cur || score(q) > score(cur)) best.set(key, q);
+  }
+  return [...best.values()];
+}
+
 function selectBankQuestions(opts) {
   const bank = loadBank();
   if (!bank || !Array.isArray(bank.questions) || bank.questions.length === 0) {
     throw new Error('bank.json not available');
   }
-  let pool = bank.questions.filter(q =>
+  let pool = dedupeBankQuestions(bank.questions).filter(q =>
     q && typeof q.q === 'string' && q.q.trim() &&
     Array.isArray(q.a) && q.a.length === 4 &&
     Number.isInteger(q.correct) && q.correct >= 0 && q.correct <= 3
@@ -124,9 +152,10 @@ function quizSourcesInfo() {
   if (!bank || !Array.isArray(bank.questions)) {
     return { ok: true, defaultCount, hasBank: false, totalBank: 0, buoiCounts: {}, topics: [] };
   }
+  const unique = dedupeBankQuestions(bank.questions);
   const buoiCounts = {};
   const topicCounts = {};
-  for (const q of bank.questions) {
+  for (const q of unique) {
     const b = String(q.bai);
     buoiCounts[b] = (buoiCounts[b] || 0) + 1;
     if (q.topic) topicCounts[q.topic] = (topicCounts[q.topic] || 0) + 1;
@@ -140,8 +169,8 @@ function quizSourcesInfo() {
   return {
     ok: true,
     defaultCount,
-    hasBank: bank.questions.length > 0,
-    totalBank: bank.questions.length,
+    hasBank: unique.length > 0,
+    totalBank: unique.length,
     buoiCounts,
     topics
   };

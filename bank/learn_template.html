@@ -428,6 +428,25 @@ const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); re
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const byId = {};
 if (BANK) BANK.questions.forEach(q => { byId[q.id] = q; });
+const normStem = s => String(s || '').trim()
+  .replace(/^(?:câu\s*)?\d+\s*[.:)\-]\s*/i, '')
+  .replace(/[đĐ]/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const normOpt = s => String(s || '').trim()
+  .replace(/^[A-E]\s*[.:)\-]\s*/, '')
+  .replace(/[đĐ]/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const qScore = q => (q.correct >= 0 ? 100 : 0) + (/^k/.test(q.id) ? 20 : (/^d/.test(q.id) ? 10 : 0)) + (q.bai > 0 ? 5 : 0) + Math.min(4, (q.explain || '').length / 200);
+const UNIQUE_QS = (() => {
+  if (!BANK || !Array.isArray(BANK.questions)) return [];
+  const best = new Map();
+  for (const q of BANK.questions) {
+    const key = normStem(q.q) + '||' + q.a.map(normOpt).sort().join('|');
+    const cur = best.get(key);
+    if (!cur || qScore(q) > qScore(cur)) best.set(key, q);
+  }
+  return [...best.values()];
+})();
 const topicName = slug => { const t = (BANK.topics || []).find(x => x.slug === slug); return t ? t.name : slug; };
 const fmtClock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const fmtDate = ts => { const d = new Date(ts); return d.toLocaleDateString('vi-VN', {day:'2-digit', month:'2-digit', year:'numeric'}) + ' · ' + d.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}); };
@@ -708,10 +727,10 @@ const BAI_LABEL = {1: 'Buổi 1', 2: 'Buổi 2', 3: 'Buổi 3', 0: 'Chuyên đ�
 function topicCards() {
   const st = stats();
   return BANK.topics.map(t => {
-    const qs = BANK.questions.filter(q => q.topic === t.slug);
+    const qs = UNIQUE_QS.filter(q => q.topic === t.slug);
     const official = qs.filter(q => /^[kd]/.test(q.id)).length;
     let ok = 0, tot = 0;
-    qs.forEach(q => { const r = st[q.id]; if (r) { ok += r.ok; tot += r.ok + r.bad; } });
+    BANK.questions.filter(q => q.topic === t.slug).forEach(q => { const r = st[q.id]; if (r) { ok += r.ok; tot += r.ok + r.bad; } });
     const m = pct(ok, tot);
     const cls = tot === 0 ? '' : (m >= 80 ? '' : (m >= 50 ? 'mid' : 'low'));
     return `<a class="trow card" href="#/luyen/${t.slug}">
@@ -740,9 +759,9 @@ function topicGroups() {
     const ts = BANK.topics.filter(t => t.bai === bai);
     if (!ts.length) return '';
     const rows = ts.map(t => {
-      const qs = BANK.questions.filter(q => q.topic === t.slug);
+      const qs = UNIQUE_QS.filter(q => q.topic === t.slug);
       let ok = 0, tot = 0;
-      qs.forEach(q => { const r = st[q.id]; if (r) { ok += r.ok; tot += r.ok + r.bad; } });
+      BANK.questions.filter(q => q.topic === t.slug).forEach(q => { const r = st[q.id]; if (r) { ok += r.ok; tot += r.ok + r.bad; } });
       const m = pct(ok, tot);
       const cls = tot === 0 ? '' : (m >= 80 ? '' : (m >= 50 ? 'mid' : 'low'));
       return `<div class="trow">
@@ -772,7 +791,7 @@ function viewHome() {
         <h1>Học chắc từng phần trước khi vào lớp.</h1>
         <p>Ngân hàng câu hỏi bám sát slide MIT, có giải thích và số slide nguồn. Thi thử theo buổi, theo 20 đề ôn tập tháng 12/2024, hoặc đề tổng hợp.</p>
       </div>
-      <div class="fig"><b>${BANK.questions.length}</b><span>câu hỏi</span></div>
+      <div class="fig"><b>${UNIQUE_QS.length}</b><span>câu hỏi</span></div>
     </section>
     <nav class="quick" aria-label="Lối tắt">
       <a href="#/thi">${IC.list}<span>Thi thử</span></a>
@@ -831,7 +850,7 @@ function viewExamList() {
 
 function viewPracticeBuoi(bai) {
   setNav('practice');
-  const pool = BANK.questions.filter(q => q.bai === bai);
+  const pool = UNIQUE_QS.filter(q => q.bai === bai);
   const official = pool.filter(q => /^[kd]/.test(q.id)).map(q => q.id);
   const authored = pool.filter(q => /^b/.test(q.id)).map(q => q.id);
   const ids = official.length >= 6 ? official : official.concat(authored);
@@ -1087,7 +1106,7 @@ function viewPractice(slug) {
   if (!topic) { location.hash = '#/'; return; }
   /* Practice draws from the official questions first: k = slide CÂU HỎI,
      d = 20 đề 12/2024. The authored b items only top up a short pool. */
-  const pool = BANK.questions.filter(q => q.topic === slug);
+  const pool = UNIQUE_QS.filter(q => q.topic === slug);
   const official = pool.filter(q => /^[kd]/.test(q.id)).map(q => q.id);
   const authored = pool.filter(q => /^b/.test(q.id)).map(q => q.id);
   const ids = official.length >= 6 ? official : official.concat(authored);
@@ -1267,7 +1286,7 @@ function viewBank() {
   let term = '';
   app.innerHTML = `
     <h1 style="font-size:24px;margin:4px 0 6px">Ngân hàng câu hỏi</h1>
-    <p class="hint" style="margin-bottom:14px">${BANK.questions.length} câu, kèm đáp án, giải thích và số slide nguồn. Dùng để tra cứu trước buổi học hoặc sau khi thi.</p>
+    <p class="hint" style="margin-bottom:14px">${UNIQUE_QS.length} câu duy nhất (đã lọc trùng từ ${BANK.questions.length} câu trong 20 đề và slide), kèm đáp án, giải thích và số slide nguồn. Dùng để tra cứu trước buổi học hoặc sau khi thi.</p>
     <div class="searchbar">
       <input class="input" id="term" placeholder="Tìm theo từ khoá, ví dụ: nguyên tắc thế quyền" autocomplete="off">
       <button class="fbtn" data-b="0" aria-pressed="${bai === 0}">Tất cả</button>
@@ -1278,7 +1297,7 @@ function viewBank() {
     <div id="qlist"></div>`;
   function paint() {
     const t = term.trim().toLowerCase();
-    const arr = BANK.questions.filter(q => (bai === 0 || q.bai === bai) &&
+    const arr = UNIQUE_QS.filter(q => (bai === 0 || q.bai === bai) &&
       (!t || (q.q + ' ' + q.a.join(' ') + ' ' + q.explain).toLowerCase().includes(t)));
     $('#qlist').innerHTML = arr.length ? `<div class="qbank">${arr.map(q => `
       <details><summary>${esc(q.q)}</summary>
