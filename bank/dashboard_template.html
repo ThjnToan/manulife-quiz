@@ -10,7 +10,7 @@
 :root{--green:#00A758;--blue:#0000C1;--navy:#282B3E;--coral:#EC6453;--ink:#1B1D28;--muted:#5B6070;--line:#E3E5EA;--soft:#F5F6F8;--tint:#EEF7F2}
 *{box-sizing:border-box}
 body{margin:0;font-family:'Manulife JH Sans','Segoe UI',Roboto,Arial,sans-serif;background:var(--soft);color:var(--ink);-webkit-text-size-adjust:100%}
-button,select{font-family:inherit}
+button,select,input{font-family:inherit}
 .top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 16px}
 .mlogo{height:18px;width:auto}
 .top .nm{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
@@ -57,7 +57,41 @@ td.n{font-weight:700}
 .tag.no{background:#FDEEEC;color:#A33325}
 .empty{padding:24px;text-align:center;color:var(--muted);font-size:13px}
 .foot{color:var(--muted);font-size:12px;margin-top:18px;line-height:1.6}
-@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.top .nm{display:none}}
+.panel-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.panel-hd h2{margin:0}
+.lsearch{border:1px solid var(--line);background:var(--soft);border-radius:6px;padding:6px 10px;font-size:13px;color:var(--ink);width:170px;max-width:55%}
+.lsearch:focus{outline:2px solid var(--navy);background:#fff}
+.lscroll{max-height:420px;overflow-y:auto}
+.kvbtn{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);text-align:left;cursor:pointer;color:inherit;padding:8px 4px;border-radius:4px}
+.kvbtn:hover,.rrow:hover td{background:var(--soft)}
+.kvbtn:last-child{border-bottom:0}
+.kvbtn .go{color:var(--muted);font-size:16px;font-weight:700;margin-left:2px}
+.weak{color:var(--coral);font-weight:600}
+.rrow{cursor:pointer}
+.drawer-bg{position:fixed;inset:0;z-index:50;background:rgba(27,29,40,.45);display:flex;justify-content:flex-end}
+.drawer-bg[hidden]{display:none}
+.drawer{width:100%;max-width:700px;height:100%;background:var(--soft);border-left:1px solid var(--line);display:flex;flex-direction:column}
+.drawer-hd{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.drawer-hd h2{margin:0;font-size:18px}
+.drawer-hd .sub{margin:2px 0 0;font-size:12px}
+.drawer-body{flex:1;overflow-y:auto;padding:16px 18px 40px;display:flex;flex-direction:column;gap:12px}
+.dkpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dkpis .kpi{padding:10px 12px}
+.dkpis .kpi b{font-size:22px}
+.att-list{display:flex;gap:6px;flex-wrap:wrap}
+.att-btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 10px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;text-align:left}
+.att-btn:hover{background:var(--soft)}
+.att-btn[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.att-btn small{display:block;font-weight:400;opacity:.78;margin-top:2px}
+.wcard{padding:11px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.45}
+.wcard:last-child{border-bottom:0}
+.wmeta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-bottom:4px}
+.wq{font-weight:700;margin-bottom:6px;color:var(--ink)}
+.wline{font-size:13px;margin:3px 0}
+.wline.bad{color:#A33325}
+.wline.ok{color:#00733C}
+.wex{font-size:12px;color:var(--muted);margin-top:5px;background:var(--soft);padding:7px 9px;border-radius:6px;border-left:3px solid var(--line)}
+@media(max-width:760px){.kpis,.dkpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.top .nm{display:none}.drawer-body{padding:14px 12px 32px}}
 </style>
 </head>
 <body>
@@ -89,18 +123,42 @@ td.n{font-weight:700}
     <div class="panel"><h2>Câu hỏi khó nhất</h2><div id="items"></div></div>
   </div>
   <div class="grid">
-    <div class="panel"><h2>Học viên</h2><div id="learners"></div></div>
+    <div class="panel">
+      <div class="panel-hd">
+        <h2>Học viên</h2>
+        <input class="lsearch" id="lsearch" type="search" placeholder="Tìm học viên..." aria-label="Tìm học viên">
+      </div>
+      <div id="learners" class="lscroll"></div>
+    </div>
     <div class="panel"><h2>Theo đề</h2><div id="exams"></div></div>
   </div>
   <h2 style="font-size:14px;margin:18px 0 8px">Lượt làm gần đây</h2>
   <div style="overflow-x:auto"><table id="tbl"><thead><tr><th>Thời gian</th><th>Tên</th><th>Đề</th><th>Đúng</th><th>Điểm</th><th>Kết quả</th></tr></thead><tbody></tbody></table></div>
-  <div class="foot">Mốc đạt tính theo từng đề (hiện là 80%). Bảng chỉ đọc, không sửa được điểm.</div>
+  <div class="foot">Mốc đạt tính theo từng đề (hiện là 80%). Nhấn vào tên học viên hoặc một lượt làm để xem chi tiết điểm yếu và câu sai.</div>
 </main>
+<div class="drawer-bg" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="d-name">
+  <div class="drawer">
+    <div class="drawer-hd">
+      <div><h2 id="d-name">Chi tiết học viên</h2><p class="sub" id="d-sub"></p></div>
+      <button class="btn" id="d-close" type="button">Đóng</button>
+    </div>
+    <div class="drawer-body" id="d-body"></div>
+  </div>
+</div>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = ts => new Date(ts).toLocaleString('vi-VN', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const fmtOpt = (idx, txt) => idx < 0 ? 'Bỏ trống' : ('ABCDE'[idx] ? 'ABCDE'[idx] + '. ' : '') + (txt || ('Phương án ' + (idx + 1)));
+const topicBarsHtml = list => list.length ? list.map(t => {
+  const cls = t.pct >= 80 ? '' : (t.pct >= 50 ? 'mid' : 'low');
+  return `<div class="kv"><span>${esc(t.name)}<br><span style="color:var(--muted);font-size:11px">${t.ok}/${t.total} câu đúng</span></span>
+    <span class="bar ${cls}"><i style="width:${t.pct ? Math.max(3, t.pct) : 0}%"></i></span><b>${t.pct}%</b></div>`;
+}).join('') : '<div class="empty">Chưa có dữ liệu chủ đề.</div>';
+let allLearners = [];
+let activeLearner = null;
+let activeAttemptId = '';
 const examName = e => {
   const m = /^de0*(\d+)$/.exec(e || '');
   if (m) return 'Đề ' + m[1];
@@ -129,29 +187,113 @@ async function load() {
     ['Điểm trung bình', s.examCount ? s.avg + '%' : '-'],
     ['Tỉ lệ đạt', s.examCount ? s.passRate + '%' : '-']
   ].map(([k, v]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
-  $('#topics').innerHTML = s.byTopic.length ? s.byTopic.map(t => {
-    const cls = t.pct >= 80 ? '' : (t.pct >= 50 ? 'mid' : 'low');
-    return `<div class="kv"><span>${esc(t.name)}<br><span style="color:var(--muted);font-size:11px">${t.ok}/${t.total} câu đúng</span></span>
-      <span class="bar ${cls}"><i style="width:${t.pct ? Math.max(3, t.pct) : 0}%"></i></span><b>${t.pct}%</b></div>`;
-  }).join('') : '<div class="empty">Chưa có lượt làm.</div>';
+  $('#topics').innerHTML = s.byTopic.length ? topicBarsHtml(s.byTopic) : '<div class="empty">Chưa có lượt làm.</div>';
   $('#items').innerHTML = s.byItem.length ? s.byItem.slice(0, 12).map(i => `
     <div class="miss"><span class="rate">${100 - i.pct}% sai</span>${esc(i.q)}<div class="src">${esc(i.src)} · ${i.total} lượt</div></div>`).join('') :
     '<div class="empty">Cần ít nhất 3 lượt trả lời cho một câu để xếp hạng.</div>';
-  $('#learners').innerHTML = s.byLearner.length ? s.byLearner.slice(0, 12).map(l => `
-    <div class="kv"><span>${esc(l.name)}<br><span style="color:var(--muted);font-size:11px">${l.n} lượt · TB ${l.avg}%</span></span><b>${l.hasExam === false ? '-' : l.best + '%'}</b></div>`).join('') :
-    '<div class="empty">Chưa có học viên.</div>';
+  allLearners = s.byLearner || [];
+  paintLearners();
   $('#exams').innerHTML = s.byExam.length ? s.byExam.map(e => `
     <div class="kv"><span>${esc(e.title)}<br><span style="color:var(--muted);font-size:11px">${e.n} lượt · đạt ${e.passRate}%</span></span><b>${e.avg}%</b></div>`).join('') :
     '<div class="empty">Chưa có lượt thi.</div>';
   const tb = $('#tbl tbody');
   tb.innerHTML = a.attempts.length ? a.attempts.map(x => `
-    <tr><td>${fmt(x.at)}</td><td class="n">${esc(x.name)}</td><td>${esc(examName(x.examId))}</td>
+    <tr class="rrow" data-learner="${esc(x.name)}" data-attempt="${esc(x.id)}" title="Nhấn để xem chi tiết"><td>${fmt(x.at)}</td><td class="n">${esc(x.name)}</td><td>${esc(examName(x.examId))}</td>
     <td>${x.right}/${x.total}</td><td class="n">${x.pct}%</td>
     <td>${x.mode === 'practice'
       ? '<span class="tag" style="background:var(--soft);color:var(--muted)">Luyện tập</span>'
       : `<span class="tag ${x.pass ? 'ok' : 'no'}">${x.pass ? 'Đạt' : 'Chưa đạt'}</span>`}</td></tr>`).join('') :
     '<tr><td colspan="6" class="empty">Chưa có lượt làm nào.</td></tr>';
   $('#stamp').textContent = 'Cập nhật ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit',minute:'2-digit'});
+}
+
+function paintLearners() {
+  const q = ($('#lsearch').value || '').trim().toLowerCase();
+  const list = q ? allLearners.filter(l => l.name.toLowerCase().includes(q)) : allLearners;
+  $('#learners').innerHTML = list.length ? list.map(l => {
+    const weakTxt = l.weakest ? ` · <span class="weak">Yếu: ${esc(l.weakest.name)} (${l.weakest.pct}%)</span>` : '';
+    return `<button type="button" class="kv kvbtn" data-learner="${esc(l.name)}">
+      <span>${esc(l.name)}<br><span style="color:var(--muted);font-size:11px">${l.n} lượt · TB ${l.avg}%${weakTxt}</span></span>
+      <b>${l.hasExam === false ? '-' : l.best + '%'}</b><span class="go" aria-hidden="true">&#8250;</span>
+    </button>`;
+  }).join('') : `<div class="empty">${allLearners.length ? 'Không tìm thấy học viên.' : 'Chưa có học viên.'}</div>`;
+}
+
+async function openLearner(name, attemptId) {
+  if (!name) return;
+  activeAttemptId = attemptId || '';
+  $('#d-name').textContent = name;
+  $('#d-sub').textContent = 'Đang tải dữ liệu...';
+  $('#d-body').innerHTML = '<div class="empty">Đang tải chi tiết học viên...</div>';
+  $('#drawer').hidden = false;
+  document.body.style.overflow = 'hidden';
+  try {
+    const d = await fetch('/api/learner?name=' + encodeURIComponent(name)).then(r => r.json());
+    if (!d.ok) throw new Error(d.err || 'error');
+    activeLearner = d;
+    if (activeAttemptId && !d.attempts.some(a => a.id === activeAttemptId)) activeAttemptId = '';
+    renderLearnerDrawer();
+  } catch (e) {
+    $('#d-sub').textContent = 'Lỗi tải dữ liệu';
+    $('#d-body').innerHTML = '<div class="empty">Không tải được chi tiết học viên.</div>';
+  }
+}
+
+function closeDrawer() {
+  $('#drawer').hidden = true;
+  document.body.style.overflow = '';
+}
+
+function renderLearnerDrawer() {
+  const d = activeLearner;
+  if (!d) return;
+  const s = d.summary;
+  const att = activeAttemptId ? d.attempts.find(a => a.id === activeAttemptId) : null;
+  $('#d-name').textContent = d.name;
+  $('#d-sub').textContent = att
+    ? `${att.title} · ${fmt(att.at)} · ${att.right}/${att.total} câu (${att.pct}%)`
+    : (s.attempts ? `${s.attempts} lượt làm · lần gần nhất ${fmt(s.lastAt)}` : 'Chưa có lượt làm');
+  const topics = att ? att.byTopic : d.byTopic;
+  const wrongs = att ? att.wrongs : d.wrongSummary;
+  const wrongCards = wrongs.length ? wrongs.map(w => {
+    const metaRight = att
+      ? (w.src ? esc(w.src) : '')
+      : `<span class="tag ${w.misses >= 2 ? 'no' : ''}" style="${w.misses >= 2 ? '' : 'background:var(--soft);color:var(--muted)'}">Sai ${w.misses}/${w.seen} lần</span>`;
+    const yourIdx = att ? w.yourIdx : w.lastYourIdx;
+    const yourText = att ? w.yourText : w.lastYourText;
+    return `<div class="wcard">
+      <div class="wmeta"><span>${esc(w.topicName || 'Chủ đề')}${att && w.src ? ' · ' + esc(w.src) : (!att && w.src ? ' · ' + esc(w.src) : '')}</span>${metaRight}</div>
+      <div class="wq">${esc(w.q)}</div>
+      <div class="wline bad"><b>Học viên chọn:</b> ${esc(fmtOpt(yourIdx, yourText))}</div>
+      <div class="wline ok"><b>Đáp án đúng:</b> ${esc(fmtOpt(w.correctIdx, w.correctText))}</div>
+      ${w.explain ? `<div class="wex"><b>Giải thích:</b> ${esc(w.explain)}</div>` : ''}
+    </div>`;
+  }).join('') : `<div class="empty">${att ? 'Không có câu làm sai trong lượt này.' : 'Chưa có câu làm sai nào.'}</div>`;
+  $('#d-body').innerHTML = `
+    <div class="dkpis">
+      <div class="kpi"><b>${s.attempts}</b><span>Lượt làm</span></div>
+      <div class="kpi"><b>${s.examCount}</b><span>Lượt thi</span></div>
+      <div class="kpi"><b>${s.hasExam ? s.best + '%' : '-'}</b><span>Cao nhất</span></div>
+      <div class="kpi"><b>${s.totalQuestions ? s.pct + '%' : '-'}</b><span>Đúng (${s.totalRight}/${s.totalQuestions})</span></div>
+    </div>
+    <div class="panel">
+      <h2>Lịch sử làm bài (${d.attempts.length})</h2>
+      <div class="att-list">
+        <button type="button" class="att-btn" data-att="" aria-pressed="${!att}">Tổng hợp mọi lượt<small>${s.attempts} lượt · ${d.wrongSummary.length} câu từng sai</small></button>
+        ${d.attempts.map(a => `<button type="button" class="att-btn" data-att="${esc(a.id)}" aria-pressed="${att && att.id === a.id}">
+          ${esc(a.title)} · ${a.pct}%${a.mode === 'practice' ? '' : (a.pass ? ' (Đạt)' : ' (Chưa đạt)')}
+          <small>${fmt(a.at)} · ${a.right}/${a.total} câu</small>
+        </button>`).join('')}
+      </div>
+    </div>
+    <div class="panel">
+      <h2>${att ? 'Điểm theo chủ đề trong lượt này' : 'Điểm theo chủ đề (yếu nhất trước)'}</h2>
+      ${topicBarsHtml(topics)}
+    </div>
+    <div class="panel">
+      <h2>${att ? `Câu làm sai trong lượt này (${wrongs.length})` : `Các câu từng làm sai (${wrongs.length})`}</h2>
+      ${wrongCards}
+    </div>`;
 }
 if (/^https?:$/.test(location.protocol)) {
   const learnUrl = location.origin + '/learn';
@@ -164,6 +306,22 @@ if (/^https?:$/.test(location.protocol)) {
 }
 $('#refresh').onclick = load;
 $('#exam').onchange = load;
+$('#lsearch').addEventListener('input', paintLearners);
+$('#learners').addEventListener('click', e => {
+  const b = e.target.closest('[data-learner]');
+  if (b) openLearner(b.dataset.learner);
+});
+$('#tbl tbody').addEventListener('click', e => {
+  const r = e.target.closest('tr[data-learner]');
+  if (r) openLearner(r.dataset.learner, r.dataset.attempt);
+});
+$('#d-body').addEventListener('click', e => {
+  const b = e.target.closest('button[data-att]');
+  if (b) { activeAttemptId = b.dataset.att; renderLearnerDrawer(); }
+});
+$('#d-close').onclick = closeDrawer;
+$('#drawer').addEventListener('click', e => { if (e.target === $('#drawer')) closeDrawer(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#drawer').hidden) closeDrawer(); });
 load();
 setInterval(load, 60000);
 </script>

@@ -681,10 +681,18 @@ function gradeAttempt(body) {
   return { st: 200, rec };
 }
 
+function makeBankLookups(bank) {
+  const qmap = new Map(((bank && bank.questions) || []).map(q => [q.id, q]));
+  const emap = new Map(((bank && bank.exams) || []).map(e => [e.id, e.title]));
+  const tmap = new Map(((bank && bank.topics) || []).map(t => [t.slug, t.name]));
+  const examLabel = e => emap.get(e) || (e === 'practice' ? 'Luyện tập' : e);
+  const topicName = slug => tmap.get(slug) || slug;
+  return { qmap, examLabel, topicName };
+}
+
 function aggregateStats(rows) {
   const bank = loadBank();
-  const qmap = new Map(((bank && bank.questions) || []).map(q => [q.id, q]));
-  const examLabel = e => (bank && (bank.exams || []).find(x => x.id === e)) ? bank.exams.find(x => x.id === e).title : (e === 'practice' ? 'Luyện tập' : e);
+  const { qmap, examLabel, topicName } = makeBankLookups(bank);
   const out = {
     attempts: rows.length, learners: 0, passRate: 0, avg: 0,
     byExam: [], byTopic: [], byItem: [], byLearner: []
@@ -700,13 +708,15 @@ function aggregateStats(rows) {
     }
     const e = ex[a.examId] || (ex[a.examId] = { examId: a.examId, title: examLabel(a.examId), n: 0, sum: 0, passed: 0 });
     e.n += 1; e.sum += a.pct; if (a.pass) e.passed += 1;
-    const l = ln[a.name] || (ln[a.name] = { name: a.name, n: 0, best: 0, hasExam: false, last: 0, sum: 0 });
+    const l = ln[a.name] || (ln[a.name] = { name: a.name, n: 0, best: 0, hasExam: false, last: 0, sum: 0, tp: {} });
     l.n += 1; l.sum += a.pct; l.last = Math.max(l.last, a.at);
     if (isExam) { l.hasExam = true; l.best = Math.max(l.best, a.pct); }
     for (const t of Object.keys(a.topics || {})) {
       const v = a.topics[t];
       const o = tp[t] || (tp[t] = { topic: t, ok: 0, total: 0 });
       o.ok += v.ok; o.total += v.total;
+      const lt = l.tp[t] || (l.tp[t] = { topic: t, ok: 0, total: 0 });
+      lt.ok += v.ok; lt.total += v.total;
     }
     for (const r of (a.answers || [])) {
       const o = it[r.id] || (it[r.id] = { id: r.id, ok: 0, total: 0 });
@@ -718,17 +728,98 @@ function aggregateStats(rows) {
   out.passRate = examN ? Math.round(passed * 100 / examN) : 0;
   out.examCount = examN;
   out.byExam = Object.values(ex).map(e => ({ examId: e.examId, title: e.title, n: e.n, avg: Math.round(e.sum / e.n), passRate: Math.round(e.passed * 100 / e.n) })).sort((a, b) => b.n - a.n);
-  const topicName = slug => {
-    const t = bank && (bank.topics || []).find(x => x.slug === slug);
-    return t ? t.name : slug;
-  };
   out.byTopic = Object.values(tp).map(t => ({ topic: t.topic, name: topicName(t.topic), ok: t.ok, total: t.total, pct: Math.round(t.ok * 100 / t.total) })).sort((a, b) => a.pct - b.pct);
   out.byItem = Object.values(it).map(o => {
     const q = qmap.get(o.id);
     return { id: o.id, q: q ? q.q : o.id, src: q ? q.src : '', ok: o.ok, total: o.total, pct: Math.round(o.ok * 100 / o.total), misses: o.total - o.ok };
   }).filter(o => o.total >= 3).sort((a, b) => a.pct - b.pct || b.total - a.total).slice(0, 20);
-  out.byLearner = Object.values(ln).map(l => ({ name: l.name, n: l.n, best: l.best, hasExam: l.hasExam, avg: Math.round(l.sum / l.n), last: l.last })).sort((a, b) => b.best - a.best || b.n - a.n);
+  out.byLearner = Object.values(ln).map(l => {
+    const tlist = Object.values(l.tp).filter(t => t.total > 0)
+      .map(t => ({ topic: t.topic, name: topicName(t.topic), ok: t.ok, total: t.total, pct: Math.round(t.ok * 100 / t.total) }))
+      .sort((a, b) => a.pct - b.pct || b.total - a.total);
+    return { name: l.name, n: l.n, best: l.best, hasExam: l.hasExam, avg: Math.round(l.sum / l.n), last: l.last, weakest: tlist[0] || null };
+  }).sort((a, b) => b.best - a.best || b.n - a.n);
   return out;
+}
+
+function learnerDetail(rawName) {
+  const bank = loadBank();
+  const { qmap, examLabel, topicName } = makeBankLookups(bank);
+  const target = rawName.trim().toLowerCase();
+  const rows = readAttempts(MAX_ATTEMPTS).filter(a => String(a.name || '').trim().toLowerCase() === target);
+  if (!rows.length) {
+    return {
+      ok: true, name: rawName,
+      summary: { attempts: 0, examCount: 0, best: 0, hasExam: false, avg: 0, totalRight: 0, totalQuestions: 0, pct: 0, lastAt: 0 },
+      byTopic: [], wrongSummary: [], attempts: []
+    };
+  }
+  const tp = {}, wrongMap = {}, seenMap = {};
+  let examCount = 0, examSum = 0, best = 0, totalRight = 0, totalQuestions = 0, lastAt = 0;
+  const attempts = rows.map(a => {
+    const isExam = a.mode !== 'practice';
+    if (isExam) { examCount += 1; examSum += a.pct; best = Math.max(best, a.pct); }
+    totalRight += a.right || 0;
+    totalQuestions += a.total || 0;
+    lastAt = Math.max(lastAt, a.at || 0);
+    const aTopics = Object.keys(a.topics || {}).map(slug => {
+      const v = a.topics[slug];
+      const o = tp[slug] || (tp[slug] = { topic: slug, ok: 0, total: 0 });
+      o.ok += v.ok; o.total += v.total;
+      return { topic: slug, name: topicName(slug), ok: v.ok, total: v.total, pct: v.total ? Math.round(v.ok * 100 / v.total) : 0 };
+    }).sort((x, y) => x.pct - y.pct || y.total - x.total);
+    const wrongs = [];
+    for (const r of (a.answers || [])) {
+      seenMap[r.id] = (seenMap[r.id] || 0) + 1;
+      if (r.ok) continue;
+      const q = qmap.get(r.id);
+      const yourIdx = Number.isInteger(r.c) ? r.c : -1;
+      const correctIdx = q && Number.isInteger(q.correct) ? q.correct : -1;
+      const item = {
+        id: r.id,
+        q: q ? q.q : r.id,
+        topic: q ? q.topic : '',
+        topicName: q ? topicName(q.topic) : '',
+        src: q ? (q.src || '') : '',
+        yourIdx,
+        yourText: q && yourIdx >= 0 && q.a[yourIdx] != null ? q.a[yourIdx] : '',
+        correctIdx,
+        correctText: q && correctIdx >= 0 && q.a[correctIdx] != null ? q.a[correctIdx] : '',
+        explain: q ? (q.explain || '') : ''
+      };
+      wrongs.push(item);
+      const w = wrongMap[r.id];
+      if (!w) {
+        wrongMap[r.id] = Object.assign({ misses: 1, lastAt: a.at, lastYourIdx: yourIdx, lastYourText: item.yourText }, item);
+      } else {
+        w.misses += 1;
+        if (a.at > w.lastAt) { w.lastAt = a.at; w.lastYourIdx = yourIdx; w.lastYourText = item.yourText; }
+      }
+    }
+    return {
+      id: a.id, at: a.at, examId: a.examId, title: examLabel(a.examId), mode: a.mode,
+      ms: a.ms || 0, right: a.right, total: a.total, pct: a.pct, pass: !!a.pass,
+      byTopic: aTopics, wrongs
+    };
+  });
+  const byTopic = Object.values(tp).filter(t => t.total > 0)
+    .map(t => ({ topic: t.topic, name: topicName(t.topic), ok: t.ok, total: t.total, pct: Math.round(t.ok * 100 / t.total) }))
+    .sort((a, b) => a.pct - b.pct || b.total - a.total);
+  const wrongSummary = Object.values(wrongMap)
+    .map(w => Object.assign({}, w, { seen: seenMap[w.id] || w.misses }))
+    .sort((a, b) => b.misses - a.misses || b.lastAt - a.lastAt);
+  return {
+    ok: true,
+    name: rows[0].name || rawName,
+    summary: {
+      attempts: rows.length, examCount, best, hasExam: examCount > 0,
+      avg: examCount ? Math.round(examSum / examCount) : 0,
+      totalRight, totalQuestions,
+      pct: totalQuestions ? Math.round(totalRight * 100 / totalQuestions) : 0,
+      lastAt
+    },
+    byTopic, wrongSummary, attempts
+  };
 }
 
 function csvCell(v) {
@@ -780,6 +871,12 @@ function handle(req, res) {
       const limit = Math.min(200, Math.max(1, Number(q.get('limit')) || 100));
       const rows = readAttempts(MAX_ATTEMPTS).filter(a => String(a.name || '').trim().toLowerCase() === target).slice(0, limit);
       send(res, 200, { ok: true, name: rawName, attempts: rows });
+      return;
+    }
+    if (u.pathname === '/api/learner') {
+      const rawName = String(q.get('name') || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24);
+      if (!rawName) { send(res, 400, { ok: false, err: 'name' }); return; }
+      send(res, 200, learnerDetail(rawName));
       return;
     }
     if (u.pathname === '/api/stats') {

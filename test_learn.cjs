@@ -291,6 +291,20 @@ async function overflow(page) {
     ok('stats: attempts counted', stats.ok && stats.attempts >= 2, stats.attempts);
     ok('stats: topic breakdown present', Array.isArray(stats.byTopic) && stats.byTopic.length > 0);
     ok('stats: item analysis present', Array.isArray(stats.byItem));
+    ok('stats: learner includes weakest topic', Array.isArray(stats.byLearner) && stats.byLearner.some(l => l.weakest && l.weakest.name));
+
+    const ld = JSON.parse((await get(BASE + '/api/learner?name=' + encodeURIComponent('Nguyễn Thiện Toàn'))).body);
+    ok('learner: detail returns topics and wrongs', ld.ok && ld.byTopic.length > 0 && ld.wrongSummary.length > 0 && !!ld.wrongSummary[0].correctText);
+
+    await page.setViewport({ width: 1280, height: 900 });
+    await page.goto(BASE + '/dashboard', { waitUntil: 'networkidle0' });
+    await page.waitForSelector('#learners .kvbtn');
+    await page.click('#learners .kvbtn');
+    await page.waitForSelector('#drawer:not([hidden]) .wcard');
+    ok('dashboard: learner drawer opens with weak topics and wrongs',
+      (await page.$$('#drawer .kv')).length > 0 && (await page.$$('#drawer .wcard')).length > 0);
+    await page.click('#d-close');
+    ok('dashboard: learner drawer closes', await page.$eval('#drawer', e => e.hidden));
 
     ok('no page or console errors', errs.length === 0, errs.slice(0, 4));
   } catch (e) {
