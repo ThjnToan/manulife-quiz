@@ -36,8 +36,9 @@ h1{font-size:25px;margin:4px 0 4px;letter-spacing:-.01em}
 .panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
 .panel h2{font-size:14px;margin:0 0 12px;letter-spacing:.02em}
 .kv{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.kv>span:first-child{flex:1;min-width:0}
 .kv:last-child{border-bottom:0}
-.kv .bar{width:110px;height:6px;background:var(--soft);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.kv .bar{width:110px;flex-shrink:0;height:6px;background:var(--soft);border:1px solid var(--line);border-radius:3px;overflow:hidden}
 .kv .bar i{display:block;height:100%;background:var(--green)}
 .kv .bar.low i{background:var(--coral)}
 .kv .bar.mid i{background:#D6A400}
@@ -100,7 +101,11 @@ td.n{font-weight:700}
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = ts => new Date(ts).toLocaleString('vi-VN', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-const examName = e => ({b1:'Đề Buổi 1',b2:'Đề Buổi 2',b3:'Đề Buổi 3',all:'Đề tổng hợp',practice:'Luyện tập'}[e] || e);
+const examName = e => {
+  const m = /^de0*(\d+)$/.exec(e || '');
+  if (m) return 'Đề ' + m[1];
+  return ({b1:'Đề Buổi 1',b2:'Đề Buổi 2',b3:'Đề Buổi 3',all:'Đề tổng hợp',practice:'Luyện tập'}[e] || e);
+};
 
 async function load() {
   const exam = $('#exam').value;
@@ -127,13 +132,13 @@ async function load() {
   $('#topics').innerHTML = s.byTopic.length ? s.byTopic.map(t => {
     const cls = t.pct >= 80 ? '' : (t.pct >= 50 ? 'mid' : 'low');
     return `<div class="kv"><span>${esc(t.name)}<br><span style="color:var(--muted);font-size:11px">${t.ok}/${t.total} câu đúng</span></span>
-      <span class="bar ${cls}"><i style="width:${Math.max(3, t.pct)}%"></i></span><b>${t.pct}%</b></div>`;
+      <span class="bar ${cls}"><i style="width:${t.pct ? Math.max(3, t.pct) : 0}%"></i></span><b>${t.pct}%</b></div>`;
   }).join('') : '<div class="empty">Chưa có lượt làm.</div>';
   $('#items').innerHTML = s.byItem.length ? s.byItem.slice(0, 12).map(i => `
     <div class="miss"><span class="rate">${100 - i.pct}% sai</span>${esc(i.q)}<div class="src">${esc(i.src)} · ${i.total} lượt</div></div>`).join('') :
     '<div class="empty">Cần ít nhất 3 lượt trả lời cho một câu để xếp hạng.</div>';
   $('#learners').innerHTML = s.byLearner.length ? s.byLearner.slice(0, 12).map(l => `
-    <div class="kv"><span>${esc(l.name)}<br><span style="color:var(--muted);font-size:11px">${l.n} lượt · TB ${l.avg}%</span></span><b>${l.best}%</b></div>`).join('') :
+    <div class="kv"><span>${esc(l.name)}<br><span style="color:var(--muted);font-size:11px">${l.n} lượt · TB ${l.avg}%</span></span><b>${l.hasExam === false ? '-' : l.best + '%'}</b></div>`).join('') :
     '<div class="empty">Chưa có học viên.</div>';
   $('#exams').innerHTML = s.byExam.length ? s.byExam.map(e => `
     <div class="kv"><span>${esc(e.title)}<br><span style="color:var(--muted);font-size:11px">${e.n} lượt · đạt ${e.passRate}%</span></span><b>${e.avg}%</b></div>`).join('') :
@@ -142,7 +147,9 @@ async function load() {
   tb.innerHTML = a.attempts.length ? a.attempts.map(x => `
     <tr><td>${fmt(x.at)}</td><td class="n">${esc(x.name)}</td><td>${esc(examName(x.examId))}</td>
     <td>${x.right}/${x.total}</td><td class="n">${x.pct}%</td>
-    <td><span class="tag ${x.pass ? 'ok' : 'no'}">${x.pass ? 'Đạt' : 'Chưa'}</span></td></tr>`).join('') :
+    <td>${x.mode === 'practice'
+      ? '<span class="tag" style="background:var(--soft);color:var(--muted)">Luyện</span>'
+      : `<span class="tag ${x.pass ? 'ok' : 'no'}">${x.pass ? 'Đạt' : 'Chưa'}</span>`}</td></tr>`).join('') :
     '<tr><td colspan="6" class="empty">Chưa có lượt làm nào.</td></tr>';
   $('#stamp').textContent = 'Cập nhật ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit',minute:'2-digit'});
 }
