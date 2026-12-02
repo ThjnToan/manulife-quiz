@@ -686,7 +686,7 @@ function makeBankLookups(bank) {
   const emap = new Map(((bank && bank.exams) || []).map(e => [e.id, e.title]));
   const tmap = new Map(((bank && bank.topics) || []).map(t => [t.slug, t.name]));
   const examLabel = e => emap.get(e) || (e === 'practice' ? 'Luyện tập' : e);
-  const topicName = slug => tmap.get(slug) || slug;
+  const topicName = slug => tmap.get(slug) || ({ 'de-thi-2024': 'Đề tham khảo 2024' }[slug] || slug);
   return { qmap, examLabel, topicName };
 }
 

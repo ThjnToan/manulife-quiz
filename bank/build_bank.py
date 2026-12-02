@@ -36,7 +36,6 @@ TOPICS = {
     "bhnt-suc-khoe-luat": ("Nhân thọ và sức khỏe theo luật", 3),
     "doanh-nghiep-bh": ("Doanh nghiệp bảo hiểm", 3),
     "dai-ly-moi-gioi": ("Đại lý và môi giới bảo hiểm", 0),
-    "de-thi-2024": ("Đề tham khảo 2024", 0),
 }
 
 EXAMS = []
