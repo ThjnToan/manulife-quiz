@@ -53,6 +53,18 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
+def clean_options(a):
+    out = []
+    for idx, x in enumerate(a):
+        s = x.strip()
+        if idx < 5:
+            cleaned = re.sub(r"^" + "ABCDE"[idx] + r"\s*[.:)\-]\s*", "", s)
+            if cleaned:
+                s = cleaned
+        out.append(s)
+    return out
+
+
 def load_slides():
     out = {}
     for bai in (1, 2, 3):
@@ -222,7 +234,7 @@ def main():
                     errors.append(where + ": contains banned word %r" % w)
             items.append({
                 "id": qid, "bai": 0, "de": de, "n": it.get("n"), "topic": topic,
-                "level": it.get("level", 2), "q": q, "a": [x.strip() for x in a],
+                "level": it.get("level", 2), "q": q, "a": clean_options(a),
                 "correct": correct, "explain": explain,
                 "src": (it.get("src") or "").strip(), "tags": (it.get("tags") or [])[:3],
             })
@@ -299,7 +311,7 @@ def main():
                     errors.append(where + ": contains banned word %r" % w)
             items.append({
                 "id": qid, "bai": bai, "de": 0, "n": it.get("n"), "topic": topic,
-                "level": 2, "q": q, "a": [x.strip() for x in a],
+                "level": 2, "q": q, "a": clean_options(a),
                 "correct": correct, "explain": explain, "src": src,
                 "tags": (it.get("tags") or [])[:3], "official": True,
                 "key_src": it.get("key_src") or "none",
@@ -308,9 +320,12 @@ def main():
             })
             deck_items += 1
 
-    # deterministic option shuffle per item: removes answer-position bias while
-    # keeping the same bank stable across rebuilds
+    # deterministic option shuffle per authored item (b*): removes answer-position
+    # bias while keeping official de (d*) and slide (k*) option order intact so
+    # compound options like "A, B đúng" or "A, B, C đúng" stay valid.
     for it in items:
+        if not it["id"].startswith("b"):
+            continue
         rnd = random.Random(it["id"])
         order = list(range(len(it["a"])))
         rnd.shuffle(order)

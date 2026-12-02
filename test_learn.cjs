@@ -99,6 +99,10 @@ async function overflow(page) {
     ok('no em-dash', !pageRes.body.includes('\u2014'));
     const bankRes = await get(BASE + '/bank.json');
     ok('GET /bank.json 200', bankRes.status === 200 && JSON.parse(bankRes.body).questions.length === BANK.questions.length, bankRes.status);
+    const hasOptPrefix = BANK.questions.some(q => q.a.some(o => /^[A-E]\s*[.:)\-]/.test(o)));
+    const q15 = BANK.questions.find(q => q.id === 'd01-15');
+    ok('bank: no hardcoded option letter prefixes', !hasOptPrefix);
+    ok('bank: official compound option order intact', !!q15 && q15.a[3] === 'A, B đúng.' && q15.a[4] === 'A, B, C đúng.');
 
     const direct = await post(BASE + '/api/attempt', {
       name: 'Kiểm thử', examId: 'de01', mode: 'exam', ms: 60000,
