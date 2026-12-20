@@ -475,8 +475,11 @@ const IC = {
 document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = IC[el.dataset.ic] || ''; });
 
 /* ------------------------------------------------------------------ profile */
+function normName(n) {
+  return String(n || '').normalize('NFC').replace(/[\u0000-\u001f\u007f\u00ad\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+}
 function profile() { return load(K.p, {name: ''}); }
-function setName(n) { const p = profile(); p.name = String(n || '').trim().slice(0, 24); save(K.p, p); paintWho(); }
+function setName(n) { const p = profile(); p.name = normName(n); save(K.p, p); paintWho(); }
 function paintWho() {
   const b = $('#who'), n = profile().name;
   b.textContent = n || 'Khách';
@@ -498,7 +501,7 @@ function askName(cb, force) {
     const inp = $('#nm', box);
     inp.focus();
     const go = () => {
-      const v = inp.value.trim();
+      const v = normName(inp.value);
       if (v.length < 2) { inp.focus(); inp.style.borderColor = 'var(--coral)'; return; }
       setName(v); closeOverlay();
       pullMyAttempts(v).then(n => { if (n > 0) route(); });
@@ -905,7 +908,7 @@ function viewExamIntro(id) {
       </div>
     </div>`;
   $('#start').onclick = () => {
-    const n = $('#enm').value.trim();
+    const n = normName($('#enm').value);
     if (n.length < 2) { $('#enm').focus(); $('#enm').style.borderColor = 'var(--coral)'; toast('Nhập tên trước khi vào thi'); return; }
     setName(n);
     const cur = load(K.r, null);

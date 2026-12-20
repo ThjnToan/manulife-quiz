@@ -149,6 +149,7 @@ td.n{font-weight:700}
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const normKey = s => String(s || '').normalize('NFC').replace(/[\u0000-\u001f\u007f\u00ad\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('vi');
 const fmt = ts => new Date(ts).toLocaleString('vi-VN', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const fmtOpt = (idx, txt) => idx < 0 ? 'Bỏ trống' : ('ABCDE'[idx] ? 'ABCDE'[idx] + '. ' : '') + (txt || ('Phương án ' + (idx + 1)));
 const topicBarsHtml = list => list.length ? list.map(t => {
@@ -208,8 +209,8 @@ async function load() {
 }
 
 function paintLearners() {
-  const q = ($('#lsearch').value || '').trim().toLowerCase();
-  const list = q ? allLearners.filter(l => l.name.toLowerCase().includes(q)) : allLearners;
+  const q = normKey($('#lsearch').value);
+  const list = q ? allLearners.filter(l => normKey(l.name).includes(q)) : allLearners;
   $('#learners').innerHTML = list.length ? list.map(l => {
     const weakTxt = l.weakest ? ` · <span class="weak">Yếu: ${esc(l.weakest.name)} (${l.weakest.pct}%)</span>` : '';
     return `<button type="button" class="kv kvbtn" data-learner="${esc(l.name)}">

@@ -522,9 +522,61 @@ function readBody(req, cb) {
   req.on('error', cb);
 }
 
-function cleanName(s) {
+function normDisplayName(s, maxLen) {
   if (typeof s !== 'string') return '';
-  return s.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16);
+  const cleaned = s
+    .normalize('NFC')
+    .replace(/[\u0000-\u001f\u007f\u00ad\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return maxLen > 0 ? cleaned.slice(0, maxLen) : cleaned;
+}
+
+function learnerKey(s) {
+  return normDisplayName(s).toLocaleLowerCase('vi');
+}
+
+function pickDisplayName(nameCounts, fallback) {
+  let bestName = fallback || 'Khách';
+  let bestCount = -1;
+  let bestAt = -1;
+  for (const [disp, info] of nameCounts) {
+    if (info.count > bestCount || (info.count === bestCount && info.lastAt > bestAt)) {
+      bestName = disp;
+      bestCount = info.count;
+      bestAt = info.lastAt;
+    }
+  }
+  return bestName;
+}
+
+function buildCanonicalNameMap(rows) {
+  const groups = new Map();
+  for (const a of rows) {
+    const disp = normDisplayName(a.name) || 'Khách';
+    const key = learnerKey(disp);
+    let ncMap = groups.get(key);
+    if (!ncMap) { ncMap = new Map(); groups.set(key, ncMap); }
+    const nc = ncMap.get(disp) || { count: 0, lastAt: -1 };
+    nc.count += 1;
+    if ((a.at || 0) > nc.lastAt) nc.lastAt = a.at || 0;
+    ncMap.set(disp, nc);
+  }
+  const out = new Map();
+  for (const [key, ncMap] of groups) {
+    out.set(key, pickDisplayName(ncMap));
+  }
+  return out;
+}
+
+function canonicalNameOf(cname, rawName) {
+  const disp = normDisplayName(rawName) || 'Khách';
+  const key = learnerKey(disp);
+  return cname.get(key) || disp;
+}
+
+function cleanName(s) {
+  return normDisplayName(s, 16);
 }
 
 /* ------------------------------------------------------- learning platform */
@@ -640,9 +692,7 @@ function gradeAttempt(body) {
   const bank = loadBank();
   if (!bank) return { st: 503, err: 'bank' };
   if (!body || typeof body !== 'object') return { st: 400, err: 'body' };
-  const name = (typeof body.name === 'string'
-    ? body.name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24)
-    : '') || 'Khách';
+  const name = normDisplayName(body.name, 24) || 'Khách';
   const mode = body.mode === 'practice' ? 'practice' : 'exam';
   const examId = String(body.examId || '').slice(0, 20);
   const exam = (bank.exams || []).find(e => e.id === examId);
@@ -706,14 +756,15 @@ function attemptTopics(a, qmap) {
   return a.topics || {};
 }
 
-function aggregateStats(rows) {
+function aggregateStats(rows, canonicalNames) {
   const bank = loadBank();
   const { qmap, examLabel, topicName } = makeBankLookups(bank);
+  const cname = canonicalNames || buildCanonicalNameMap(rows);
   const out = {
     attempts: rows.length, learners: 0, passRate: 0, avg: 0,
     byExam: [], byTopic: [], byItem: [], byLearner: []
   };
-  const ex = {}, tp = {}, it = {}, ln = {};
+  const ex = {}, tp = {}, it = {}, ln = new Map();
   let sum = 0, passed = 0, examN = 0;
   for (const a of rows) {
     const isExam = a.mode !== 'practice';
@@ -724,7 +775,13 @@ function aggregateStats(rows) {
     }
     const e = ex[a.examId] || (ex[a.examId] = { examId: a.examId, title: examLabel(a.examId), n: 0, sum: 0, passed: 0 });
     e.n += 1; e.sum += a.pct; if (a.pass) e.passed += 1;
-    const l = ln[a.name] || (ln[a.name] = { name: a.name, n: 0, best: 0, hasExam: false, last: 0, sum: 0, tp: {} });
+    const disp = canonicalNameOf(cname, a.name);
+    const key = learnerKey(disp);
+    let l = ln.get(key);
+    if (!l) {
+      l = { name: disp, n: 0, best: 0, hasExam: false, last: 0, sum: 0, tp: {} };
+      ln.set(key, l);
+    }
     l.n += 1; l.sum += a.pct; l.last = Math.max(l.last, a.at);
     if (isExam) { l.hasExam = true; l.best = Math.max(l.best, a.pct); }
     const topicsMap = attemptTopics(a, qmap);
@@ -740,7 +797,7 @@ function aggregateStats(rows) {
       o.total += 1; if (r.ok) o.ok += 1;
     }
   }
-  out.learners = Object.keys(ln).length;
+  out.learners = ln.size;
   out.avg = examN ? Math.round(sum / examN) : 0;
   out.passRate = examN ? Math.round(passed * 100 / examN) : 0;
   out.examCount = examN;
@@ -750,7 +807,7 @@ function aggregateStats(rows) {
     const q = qmap.get(o.id);
     return { id: o.id, q: q ? q.q : o.id, src: q ? q.src : '', ok: o.ok, total: o.total, pct: Math.round(o.ok * 100 / o.total), misses: o.total - o.ok };
   }).filter(o => o.total >= 3).sort((a, b) => a.pct - b.pct || b.total - a.total).slice(0, 20);
-  out.byLearner = Object.values(ln).map(l => {
+  out.byLearner = [...ln.values()].map(l => {
     const tlist = Object.values(l.tp).filter(t => t.total > 0)
       .map(t => ({ topic: t.topic, name: topicName(t.topic), ok: t.ok, total: t.total, pct: Math.round(t.ok * 100 / t.total) }))
       .sort((a, b) => a.pct - b.pct || b.total - a.total);
@@ -762,11 +819,13 @@ function aggregateStats(rows) {
 function learnerDetail(rawName) {
   const bank = loadBank();
   const { qmap, examLabel, topicName } = makeBankLookups(bank);
-  const target = rawName.trim().toLowerCase();
-  const rows = readAttempts(MAX_ATTEMPTS).filter(a => String(a.name || '').trim().toLowerCase() === target);
+  const allRows = readAttempts(MAX_ATTEMPTS);
+  const cname = buildCanonicalNameMap(allRows);
+  const target = learnerKey(rawName);
+  const rows = allRows.filter(a => (learnerKey(a.name) || 'khách') === target);
   if (!rows.length) {
     return {
-      ok: true, name: rawName,
+      ok: true, name: normDisplayName(rawName) || rawName,
       summary: { attempts: 0, examCount: 0, best: 0, hasExam: false, avg: 0, totalRight: 0, totalQuestions: 0, pct: 0, lastAt: 0 },
       byTopic: [], wrongSummary: [], attempts: []
     };
@@ -828,7 +887,7 @@ function learnerDetail(rawName) {
     .sort((a, b) => b.misses - a.misses || b.lastAt - a.lastAt);
   return {
     ok: true,
-    name: rows[0].name || rawName,
+    name: cname.get(target) || normDisplayName(rawName) || rawName,
     summary: {
       attempts: rows.length, examCount, best, hasExam: examCount > 0,
       avg: examCount ? Math.round(examSum / examCount) : 0,
@@ -874,42 +933,45 @@ function handle(req, res) {
     if (u.pathname === '/api/attempts') {
       const exam = q.get('exam') || '';
       const limit = Number(q.get('limit')) || 500;
+      const cname = buildCanonicalNameMap(readAttempts(MAX_ATTEMPTS));
       let rows = readAttempts(limit);
       if (exam) rows = rows.filter(a => a.examId === exam);
       send(res, 200, { ok: true, attempts: rows.map(a => ({
-        id: a.id, at: a.at, name: a.name, examId: a.examId, mode: a.mode,
+        id: a.id, at: a.at, name: canonicalNameOf(cname, a.name), examId: a.examId, mode: a.mode,
         ms: a.ms, right: a.right, total: a.total, pct: a.pct, pass: a.pass
       })) });
       return;
     }
     if (u.pathname === '/api/my-attempts') {
-      const rawName = String(q.get('name') || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24);
+      const rawName = normDisplayName(q.get('name'), 24);
       if (!rawName) { send(res, 400, { ok: false, err: 'name' }); return; }
-      const target = rawName.toLowerCase();
+      const target = learnerKey(rawName);
       const limit = Math.min(200, Math.max(1, Number(q.get('limit')) || 100));
-      const rows = readAttempts(MAX_ATTEMPTS).filter(a => String(a.name || '').trim().toLowerCase() === target).slice(0, limit);
+      const rows = readAttempts(MAX_ATTEMPTS).filter(a => (learnerKey(a.name) || 'khách') === target).slice(0, limit);
       send(res, 200, { ok: true, name: rawName, attempts: rows });
       return;
     }
     if (u.pathname === '/api/learner') {
-      const rawName = String(q.get('name') || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24);
+      const rawName = normDisplayName(q.get('name'), 24);
       if (!rawName) { send(res, 400, { ok: false, err: 'name' }); return; }
       send(res, 200, learnerDetail(rawName));
       return;
     }
     if (u.pathname === '/api/stats') {
       const exam = q.get('exam') || '';
+      const cname = buildCanonicalNameMap(readAttempts(MAX_ATTEMPTS));
       let rows = readAttempts(Number(q.get('limit')) || 2000);
       if (exam) rows = rows.filter(a => a.examId === exam);
-      send(res, 200, Object.assign({ ok: true }, aggregateStats(rows)));
+      send(res, 200, Object.assign({ ok: true }, aggregateStats(rows, cname)));
       return;
     }
     if (u.pathname === '/api/attempts.csv') {
       const rows = readAttempts(5000);
+      const cname = buildCanonicalNameMap(rows);
       const head = ['Thoi gian', 'Ten', 'De', 'Che do', 'Diem', 'Dat', 'Dung', 'Tong', 'Giay'];
       const lines = [head.join(',')];
       for (const a of rows) {
-        lines.push([new Date(a.at).toISOString(), a.name, a.examId, a.mode, a.pct, a.pass ? 'dat' : 'khong', a.right, a.total, Math.round((a.ms || 0) / 1000)].map(csvCell).join(','));
+        lines.push([new Date(a.at).toISOString(), canonicalNameOf(cname, a.name), a.examId, a.mode, a.pct, a.pass ? 'dat' : 'khong', a.right, a.total, Math.round((a.ms || 0) / 1000)].map(csvCell).join(','));
       }
       res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="mit-attempts.csv"' });
       res.end('\ufeff' + lines.join('\r\n'));
@@ -1010,8 +1072,8 @@ function handle(req, res) {
         if (name.length < 1) { send(res, 400, { ok: false, err: 'name' }); return; }
         if (g.players.size >= MAX_PLAYERS) { send(res, 409, { ok: false, err: 'full' }); return; }
         let final = name, n = 2;
-        const taken = new Set([...g.players.values()].map(p => p.name.toLowerCase()));
-        while (taken.has(final.toLowerCase())) { final = name.slice(0, 13) + ' ' + n; n += 1; if (n > 20) break; }
+        const taken = new Set([...g.players.values()].map(p => learnerKey(p.name)));
+        while (taken.has(learnerKey(final))) { final = name.slice(0, 13) + ' ' + n; n += 1; if (n > 20) break; }
         const token = tok();
         g.players.set(token, { name: final, score: 0, streak: 0, answers: {} });
         touch(g);
